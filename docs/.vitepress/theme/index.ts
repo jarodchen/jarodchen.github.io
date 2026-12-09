@@ -33,6 +33,7 @@ export default {
 
     // 修复页面导航锚点跳转：劫持所有带 hash 的 <a> 链接 click，手动滚到目标位置。
     // capture=true 在 Vue Router 之前拦截；preventDefault 阻止浏览器默认滚动（会和手动滚动冲突）。
+    if (typeof window !== 'undefined') {
     window.addEventListener('click', (e) => {
       const target = e.target as HTMLElement
       if (!target) return
@@ -59,5 +60,6 @@ export default {
         }
       }, 30)
     }, true)
+    }
   }
 }

@@ -253,7 +253,8 @@ export function getBlogPostsMetadata(locale: string = ''): BlogPostMetadata[] {
  */
 function extractDate(content) {
   const match = content.match(/^---[\s\S]*?date:\s*(.+?)\s*$/m)
-  return match ? match[1].trim() : null
+  if (!match) return null
+  return match[1].trim().replace(/^['"]|['"]$/g, '')
 }
 
 /**

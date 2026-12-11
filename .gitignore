@@ -75,6 +75,7 @@ coverage/
 tmp/
 temp/
 *.tmp
+*.timestamp-*.mjs
 
 ## 文档生成
 docs/_build/

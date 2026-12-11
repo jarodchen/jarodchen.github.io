@@ -1,7 +1,7 @@
 ---
 title: LeetCode 1：两数之和 —— 从暴力到哈希，一个经典问题的优雅蜕变
-date: 2026-08-07T11:02:00
-banner: /images/algo.webp
+date: 2026-11-13T11:00:00
+banner: /images/algo-series1-banner.webp
 description: 从最直观的暴力解法到巧妙的哈希表优化，带你深度剖析 LeetCode 第一题“两数之和”，掌握高效解题的思维脉络。
 category: 算法
 categories:

@@ -6,35 +6,68 @@ const THRESHOLD = 300
 const showBackTop = ref(false)
 const showBackBottom = ref(false)
 
-// 滚动容器恢复为整窗（window），与 VitePress 默认行为一致：
-// 右侧「页面导航」大纲、#hash 锚点跳转、路由切换复位都依赖 window 滚动。
-function onScroll() {
-  const top = window.scrollY
-  const height = window.innerHeight
-  const scrollHeight = document.documentElement.scrollHeight
+// 滚动容器：桌面端是 .Layout（自滚），移动端是 window
+let scrollContainer: Window | HTMLElement = window
 
-  // 显示回到顶部按钮：滚动距离超过阈值
+function getScrollTop(): number {
+  if (scrollContainer === window) return window.scrollY
+  return (scrollContainer as HTMLElement).scrollTop
+}
+
+function getScrollHeight(): number {
+  if (scrollContainer === window) return document.documentElement.scrollHeight
+  return (scrollContainer as HTMLElement).scrollHeight
+}
+
+function getClientHeight(): number {
+  if (scrollContainer === window) return window.innerHeight
+  return (scrollContainer as HTMLElement).clientHeight
+}
+
+function onScroll() {
+  const top = getScrollTop()
+  const height = getClientHeight()
+  const scrollHeight = getScrollHeight()
+
   showBackTop.value = top > THRESHOLD
-  // 显示滚动到底部按钮：距离底部超过可视区高度的一半
   const distanceToBottom = scrollHeight - top - height
   showBackBottom.value = distanceToBottom > height / 2
 }
 
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (scrollContainer === window) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } else {
+    ;(scrollContainer as HTMLElement).scrollTo({ top: 0, behavior: 'smooth' })
+  }
 }
 
 function scrollToBottom() {
-  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+  const bottom = getScrollHeight()
+  if (scrollContainer === window) {
+    window.scrollTo({ top: bottom, behavior: 'smooth' })
+  } else {
+    ;(scrollContainer as HTMLElement).scrollTo({ top: bottom, behavior: 'smooth' })
+  }
+}
+
+function findScrollContainer() {
+  const layout = document.querySelector('.Layout.Layout') as HTMLElement | null
+  if (layout && getComputedStyle(layout).overflowY === 'auto') {
+    scrollContainer = layout
+  } else {
+    scrollContainer = window
+  }
 }
 
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
+  findScrollContainer()
+  scrollContainer.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
 })
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', onScroll)
+  scrollContainer.removeEventListener('scroll', onScroll)
 })
 </script>
 

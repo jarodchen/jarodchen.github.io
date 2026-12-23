@@ -141,7 +141,7 @@ flowchart TB
 - **reactive(对象)**：`Proxy` 管对象内部
 - **ref(对象)**：外层 `RefImpl` 管 `.value`，内层 `reactive Proxy` 管对象内部
 
-## 一句话总结
+## 总结
 
 > 基本类型没法被 `Proxy` 代理，所以 `ref` 用 `RefImpl` 的 `.value` get/set。
 > 对象内部属性变化太复杂，`.value` get/set 管不到，必须用 `Proxy`。

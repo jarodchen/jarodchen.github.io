@@ -15,30 +15,22 @@ tags:
 
 # ASP.NET Core 面试题 部署、性能与运维
 
-> 写好代码只是第一步——如何部署、如何调优、如何监控，才是生产环境真正的考验。
-
-在 ASP.NET Core 面试中，**部署、性能优化和运维**相关的问题是**区分中级和高级开发者的分水岭**。这些问题考察的不仅是框架知识，更是对生产环境的理解：应用如何运行、如何应对高并发、如何快速定位问题。
-
-本文将系统梳理部署、性能、监控、安全及高级特性的核心知识点，从托管模型到生产级最佳实践，一网打尽。
+刚把一个应用从单机搬上 Kubernetes 那会儿，我以为把镜像推上去就完事了。结果第一个 Pod 起不来，排查了半天发现没配健康检查，K8s 把一个其实已经死透的容器还当活的转流量进去。从那以后我记住：写代码只是第一步，怎么部署、怎么调、怎么盯，才是生产环境真正要过的坎。
 
 ---
 
-## 第一部分：托管与部署篇
+## Kestrel、IIS、反向代理
 
-### 托管：Kestrel、IIS、反向代理
-
-#### Kestrel：ASP.NET Core 的 Web 服务器
-
-**Kestrel** 是 ASP.NET Core 的**默认跨平台 Web 服务器**，基于 `libuv`（.NET Core 1.x-2.x）或托管套接字（.NET Core 3.0+），具有以下特点：
+Kestrel 是 ASP.NET Core 的默认跨平台 Web 服务器，基于托管套接字（.NET Core 3.0+）：
 
 | 特性 | 说明 |
 |------|------|
-| **跨平台** | 支持 Windows、Linux、macOS |
-| **轻量快速** | 专为 ASP.NET Core 优化，性能卓越 |
-| **支持 TLS** | 原生支持 HTTPS |
-| **可独立运行** | 可直接暴露给互联网（但生产环境推荐反向代理） |
+| 跨平台 | 支持 Windows、Linux、macOS |
+| 轻量快速 | 专为 ASP.NET Core 优化，性能卓越 |
+| 支持 TLS | 原生支持 HTTPS |
+| 可独立运行 | 可直接暴露给互联网（但生产环境推荐反向代理） |
 
-**Kestrel 独立运行**：
+独立运行就一行：
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
@@ -47,19 +39,17 @@ app.MapGet("/", () => "Hello Kestrel!");
 app.Run();  // 默认监听 http://localhost:5000
 ```
 
-#### 反向代理场景
-
-生产环境通常将 Kestrel 放在**反向代理**之后，原因如下：
+生产环境一般把 Kestrel 放在反向代理后面：
 
 | 优势 | 说明 |
 |------|------|
-| **安全性** | 代理层处理 SSL 终止、请求过滤 |
-| **负载均衡** | 可将请求分发到多个 Kestrel 实例 |
-| **静态文件服务** | 代理层（如 Nginx）可高效提供静态文件 |
-| **故障隔离** | 应用崩溃时，代理可返回友好错误页 |
-| **统一入口** | 多个应用共享同一域名/端口 |
+| 安全性 | 代理层处理 SSL 终止、请求过滤 |
+| 负载均衡 | 可将请求分发到多个 Kestrel 实例 |
+| 静态文件服务 | 代理层（如 Nginx）可高效提供静态文件 |
+| 故障隔离 | 应用崩溃时，代理可返回友好错误页 |
+| 统一入口 | 多个应用共享同一域名/端口 |
 
-**常见反向代理组合**：
+常见组合：
 
 | 操作系统 | 反向代理 | 端口转发方式 |
 |---------|---------|-------------|
@@ -67,7 +57,7 @@ app.Run();  // 默认监听 http://localhost:5000
 | Linux | Nginx / Apache | HTTP 转发到 Kestrel 端口（如 5000） |
 | 容器 | Traefik / Envoy / YARP | 容器编排层面的反向代理 |
 
-**Nginx 配置示例**：
+Nginx 配置示例：
 
 ```nginx
 server {
@@ -89,39 +79,22 @@ server {
 
 ---
 
-### InProcess vs OutOfProcess 托管模式
+## InProcess 和 OutOfProcess
 
-在 IIS 托管场景下，存在两种托管模式：
+IIS 托管有两种模式：
 
 | 模式 | 说明 | 性能 | 适用场景 |
 |------|------|------|----------|
-| **InProcess** | 应用在 IIS 工作进程（`w3wp.exe`）中运行 | 更高（无进程间通信开销） | .NET Core 3.0+ 默认 |
-| **OutOfProcess** | 应用在独立进程（`dotnet.exe`）中运行，IIS 作为反向代理 | 较低（需进程间通信） | 旧版本或特定兼容性需求 |
+| InProcess | 应用在 IIS 工作进程（`w3wp.exe`）中运行 | 更高（无进程间通信开销） | .NET Core 3.0+ 默认 |
+| OutOfProcess | 应用在独立进程（`dotnet.exe`）中运行，IIS 作为反向代理 | 较低（需进程间通信） | 旧版本或特定兼容性需求 |
 
-#### 配置方式
+配置在 csproj：
 
 ```xml
-<!-- .csproj 或发布配置 -->
 <PropertyGroup>
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
 </PropertyGroup>
 ```
-
-```json
-// launchSettings.json（开发环境）
-{
-  "profiles": {
-    "IIS Express": {
-      "commandName": "IISExpress",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    }
-  }
-}
-```
-
-#### 性能差异
 
 ```
 InProcess：客户端 → IIS（w3wp.exe，直接托管应用）
@@ -131,25 +104,22 @@ OutOfProcess：客户端 → IIS → ASP.NET Core Module → Kestrel（独立进
              性能损耗：约 5-10%（进程间通信）
 ```
 
-> **建议**：.NET Core 3.0+ 项目默认使用 InProcess 模式，无需显式配置。
+.NET Core 3.0+ 默认就是 InProcess，不用显式配。
 
 ---
 
-### 部署（Deployment）
-
-#### 部署方式对比
+## 部署方式
 
 | 部署方式 | 适用场景 | 优势 |
 |---------|---------|------|
-| **传统部署** | 物理机/VM | 简单直接，完全控制 |
-| **容器化（Docker）** | 现代应用 | 环境一致性、可移植性、弹性伸缩 |
-| **云平台 PaaS** | 快速上线，减少运维 | 托管服务、自动扩展、内置监控 |
-| **Kubernetes** | 大规模微服务 | 容器编排、自动恢复、滚动更新 |
+| 传统部署 | 物理机/VM | 简单直接，完全控制 |
+| 容器化（Docker） | 现代应用 | 环境一致性、可移植性、弹性伸缩 |
+| 云平台 PaaS | 快速上线，减少运维 | 托管服务、自动扩展、内置监控 |
+| Kubernetes | 大规模微服务 | 容器编排、自动恢复、滚动更新 |
 
-#### Docker 容器化示例
+Dockerfile 多阶段构建：
 
 ```dockerfile
-# Dockerfile
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
 EXPOSE 80
@@ -172,7 +142,7 @@ COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "MyApp.dll"]
 ```
 
-#### CI/CD 流水线（GitHub Actions 示例）
+GitHub Actions 流水线：
 
 ```yaml
 name: Deploy to Azure
@@ -208,20 +178,17 @@ jobs:
 
 ---
 
-### 健康检查（Health Checks）
+## 健康检查
 
-健康检查提供用于报告应用运行状态的 HTTP 端点，广泛用于 Kubernetes、负载均衡器、服务发现等场景。
-
-#### 安装与配置
+健康检查提供 HTTP 端点报告应用运行状态，Kubernetes、负载均衡器、服务发现都靠它：
 
 ```bash
 dotnet add package Microsoft.AspNetCore.Diagnostics.HealthChecks
 ```
 
-#### 基础健康检查
+基础配置：
 
 ```csharp
-// Program.cs
 builder.Services.AddHealthChecks();
 
 app.MapHealthChecks("/health");
@@ -235,7 +202,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 });
 ```
 
-#### 高级健康检查
+高级用法——自定义检查：
 
 ```csharp
 // 1. 自定义健康检查
@@ -292,10 +259,9 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 });
 ```
 
-#### Kubernetes 健康检查配置
+Kubernetes 里配探针：
 
 ```yaml
-# Kubernetes deployment.yaml
 livenessProbe:
   httpGet:
     path: /health/live
@@ -313,13 +279,9 @@ readinessProbe:
 
 ---
 
-## 第二部分：性能优化篇
+## 缓存
 
-### 性能调优：缓存
-
-#### 内存缓存（In-Memory Caching）
-
-内存缓存将数据存储在服务器内存中，适合单机场景。
+内存缓存适合单机：
 
 ```csharp
 builder.Services.AddMemoryCache();
@@ -361,13 +323,10 @@ public class ProductService
 }
 ```
 
-#### 分布式缓存（Distributed Caching）
-
-多服务器场景下使用 `Redis` 或 `SQL Server` 作为共享缓存。
+多服务器上 Redis 做分布式缓存：
 
 ```csharp
-// 1. 安装包
-// dotnet add package Microsoft.Extensions.Caching.StackExchangeRedis
+// 1. 安装包：dotnet add package Microsoft.Extensions.Caching.StackExchangeRedis
 
 // 2. 配置 Redis 缓存
 builder.Services.AddStackExchangeRedisCache(options =>
@@ -376,7 +335,7 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.InstanceName = "MyApp_";
 });
 
-// 3. 使用（与内存缓存接口类似）
+// 3. 使用
 public class ProductService
 {
     private readonly IDistributedCache _cache;
@@ -408,20 +367,15 @@ public class ProductService
 }
 ```
 
-#### 内存缓存 vs 分布式缓存
-
-| 对比维度      | 内存缓存           | 分布式缓存            |
+| 对比维度 | 内存缓存 | 分布式缓存 |
 | --------- | -------------- | ---------------- |
-| **适用场景**  | 单机、低并发         | 多服务器、集群          |
-| **性能**    | 极快（本地内存）       | 较快（网络 I/O）       |
-| **数据一致性** | 各服务器独立         | 共享一致             |
-| **重启影响**  | 缓存丢失           | 缓存保留             |
-| **典型实现**  | `IMemoryCache` | Redis、SQL Server |
-|           |                |                  |
+| 适用场景 | 单机、低并发 | 多服务器、集群 |
+| 性能 | 极快（本地内存） | 较快（网络 I/O） |
+| 数据一致性 | 各服务器独立 | 共享一致 |
+| 重启影响 | 缓存丢失 | 缓存保留 |
+| 典型实现 | `IMemoryCache` | Redis、SQL Server |
 
-#### 响应缓存（Response Caching）
-
-**Response Caching** 根据 HTTP 响应头缓存整个响应。
+响应缓存按 HTTP 头缓存整个响应：
 
 ```csharp
 // 1. 启用缓存服务
@@ -439,9 +393,7 @@ public IActionResult GetProduct(int id)
 }
 ```
 
-#### 输出缓存（Output Caching，.NET 7+）
-
-**Output Caching** 是 ASP.NET Core 7 新增的缓存机制，可缓存整个端点输出内容。
+.NET 7+ 的输出缓存更细：
 
 ```csharp
 // 1. 启用
@@ -460,9 +412,7 @@ public IActionResult GetProduct(int id) { ... }
 public IActionResult GetProducts(int page, int size) { ... }
 ```
 
-#### 响应压缩（Response Compression）
-
-使用 Gzip 或 Brotli 压缩响应，减少带宽消耗。
+响应压缩：
 
 ```csharp
 builder.Services.AddResponseCompression(options =>
@@ -483,12 +433,12 @@ services.Configure<BrotliCompressionProviderOptions>(options =>
 
 ---
 
-### 多线程与并发（Threading & Concurrency）
+## 异步和并发
 
-#### async/await 最佳实践
+这几个反模式别踩：
 
 ```csharp
-// ❌ 错误：同步阻塞异步方法（可能导致死锁）
+// 错误：同步阻塞异步方法（可能导致死锁）
 [HttpGet]
 public IActionResult GetData()
 {
@@ -496,7 +446,7 @@ public IActionResult GetData()
     return Ok(result);
 }
 
-// ❌ 错误：使用 Task.Run 包装同步方法
+// 错误：使用 Task.Run 包装同步方法
 [HttpGet]
 public async Task<IActionResult> GetData()
 {
@@ -504,7 +454,7 @@ public async Task<IActionResult> GetData()
     return Ok(result);
 }
 
-// ✅ 正确：I/O 操作使用 async/await
+// 正确：I/O 操作使用 async/await
 [HttpGet]
 public async Task<IActionResult> GetData()
 {
@@ -513,24 +463,24 @@ public async Task<IActionResult> GetData()
 }
 ```
 
-#### 避免死锁的原则
+不死锁的原则：
 
 | 原则 | 说明 |
 |------|------|
-| **一路 async** | 从控制器到数据库，全链路使用异步 |
-| **不使用 .Result/.Wait()** | 避免同步阻塞异步方法 |
-| **配置 ConfigureAwait(false)** | 在库代码中使用，避免上下文捕获 |
-| **避免混合同步/异步** | 不要在异步方法中调用同步方法 |
+| 一路 async | 从控制器到数据库，全链路使用异步 |
+| 不使用 .Result/.Wait() | 避免同步阻塞异步方法 |
+| 配置 ConfigureAwait(false) | 在库代码中使用，避免上下文捕获 |
+| 避免混合同步/异步 | 不要在异步方法中调用同步方法 |
 
 ```csharp
-// 推荐：库代码中使用 ConfigureAwait(false)
+// 库代码中使用 ConfigureAwait(false)
 public async Task<Product> GetProductAsync(int id)
 {
     return await _context.Products.FindAsync(id).ConfigureAwait(false);
 }
 ```
 
-#### 线程安全的数据结构
+线程安全的数据结构：
 
 | 场景 | 推荐使用 | 说明 |
 |------|---------|------|
@@ -554,32 +504,32 @@ private int _counter;
 public int IncrementCounter() => Interlocked.Increment(ref _counter);
 ```
 
-#### 线程池配置
+线程池可以按需调：
 
 ```csharp
-// 调整线程池参数（在 Program.cs 早期配置）
+// 在 Program.cs 早期配置
 ThreadPool.SetMinThreads(100, 100);
 ThreadPool.SetMaxThreads(2000, 2000);
 ```
 
 ---
 
-### 内存泄漏与资源释放
+## 内存泄漏和资源释放
 
-#### 常见内存泄漏原因
+常见泄漏源：
 
 | 原因 | 说明 | 解决方案 |
 |------|------|----------|
-| **未释放 IDisposable** | 数据库连接、Stream、HttpClient | 使用 `using` 或 `await using` |
-| **事件未解绑** | 订阅事件后未取消订阅 | 确保在 `Dispose` 中解绑 |
-| **静态引用** | 静态集合持有对象引用 | 限制静态集合的使用 |
-| **DI 生命周期不匹配** | Singleton 引用 Scoped | 确保生命周期兼容 |
-| **大对象分配** | 频繁分配大对象（> 85KB） | 对象池复用 |
+| 未释放 IDisposable | 数据库连接、Stream、HttpClient | 使用 `using` 或 `await using` |
+| 事件未解绑 | 订阅事件后未取消订阅 | 确保在 `Dispose` 中解绑 |
+| 静态引用 | 静态集合持有对象引用 | 限制静态集合的使用 |
+| DI 生命周期不匹配 | Singleton 引用 Scoped | 确保生命周期兼容 |
+| 大对象分配 | 频繁分配大对象（> 85KB） | 对象池复用 |
 
-#### 正确释放资源
+正确释放：
 
 ```csharp
-// ✅ 使用 using 自动释放
+// using 自动释放
 public async Task ProcessFileAsync(string path)
 {
     using var stream = File.OpenRead(path);
@@ -587,7 +537,7 @@ public async Task ProcessFileAsync(string path)
     // 处理...
 }
 
-// ✅ 实现 IDisposable 释放托管资源
+// 实现 IDisposable
 public class MyService : IDisposable
 {
     private readonly HttpClient _client;
@@ -607,23 +557,21 @@ public class MyService : IDisposable
 }
 ```
 
-#### 内存分析工具
+分析工具：
 
 | 工具 | 平台 | 用途 |
 |------|------|------|
-| **dotMemory** | JetBrains | .NET 内存分析 |
-| **PerfView** | 微软 | ETW 性能分析 |
-| **Visual Studio Diagnostic Tools** | 微软 | 内置内存和 CPU 分析 |
-| **BenchmarkDotNet** | 开源 | 性能基准测试 |
-| **Application Insights** | Azure | 生产环境监控 |
+| dotMemory | JetBrains | .NET 内存分析 |
+| PerfView | 微软 | ETW 性能分析 |
+| Visual Studio Diagnostic Tools | 微软 | 内置内存和 CPU 分析 |
+| BenchmarkDotNet | 开源 | 性能基准测试 |
+| Application Insights | Azure | 生产环境监控 |
 
 ---
 
-## 第三部分：监控与可观测性篇
+## 日志
 
-### 日志记录（Logging）
-
-#### 内置日志提供程序
+内置提供程序：
 
 ```csharp
 builder.Logging.ClearProviders();
@@ -633,7 +581,7 @@ builder.Logging.AddEventLog();  // Windows 事件日志
 builder.Logging.AddEventSourceLogger();
 ```
 
-#### 结构化日志（Serilog）
+生产环境大多换 Serilog：
 
 ```bash
 dotnet add package Serilog.AspNetCore
@@ -661,7 +609,7 @@ builder.Host.UseSerilog((context, config) =>
 });
 ```
 
-#### 日志级别配置
+日志级别配在 appsettings：
 
 ```json
 {
@@ -680,9 +628,9 @@ builder.Host.UseSerilog((context, config) =>
 
 ---
 
-### 监控、指标与追踪（Monitoring, Metrics, Tracing）
+## 监控和分布式追踪
 
-#### OpenTelemetry 分布式追踪
+OpenTelemetry 是现在的主流：
 
 ```bash
 dotnet add package OpenTelemetry
@@ -717,14 +665,14 @@ builder.Services.AddOpenTelemetry()
     });
 ```
 
-#### Application Insights 集成
+Azure Application Insights 直接一行：
 
 ```csharp
 builder.Services.AddApplicationInsightsTelemetry(
     builder.Configuration["ApplicationInsights:ConnectionString"]);
 ```
 
-#### Prometheus + Grafana 指标
+Prometheus 抓取端点：
 
 ```bash
 dotnet add package OpenTelemetry.Exporter.Prometheus.AspNetCore
@@ -736,19 +684,17 @@ app.UseOpenTelemetryPrometheusScrapingEndpoint();
 
 ---
 
-## 第四部分：高级特性篇
+## SignalR 实时通信
 
-### SignalR（实时通信）
-
-SignalR 实现客户端与服务器的**实时双向通信**，支持多种传输方式。
+SignalR 管客户端服务器的实时双向通信：
 
 | 传输方式 | 说明 | 适用场景 |
 |---------|------|----------|
-| **WebSockets** | 全双工、低延迟 | 最佳选择，现代浏览器支持 |
-| **Server-Sent Events** | 服务器推送到客户端 | 仅需服务器推送 |
-| **Long Polling** | 长轮询 | 降级方案 |
+| WebSockets | 全双工、低延迟 | 最佳选择，现代浏览器支持 |
+| Server-Sent Events | 服务器推送到客户端 | 仅需服务器推送 |
+| Long Polling | 长轮询 | 降级方案 |
 
-#### SignalR 配置
+配置：
 
 ```csharp
 // 1. 注册 SignalR
@@ -759,7 +705,7 @@ app.MapHub<ChatHub>("/chatHub");
 app.MapHub<NotificationHub>("/notificationHub");
 ```
 
-#### Hub 实现
+Hub 实现：
 
 ```csharp
 public class ChatHub : Hub
@@ -791,10 +737,9 @@ public class ChatHub : Hub
 }
 ```
 
-#### 客户端示例
+JS 客户端：
 
 ```javascript
-// JavaScript 客户端
 const connection = new signalR.HubConnectionBuilder()
     .withUrl("/chatHub")
     .withAutomaticReconnect()
@@ -810,9 +755,9 @@ await connection.invoke("SendMessage", "Alice", "Hello!");
 
 ---
 
-### 后台任务与托管服务（Background Tasks / Hosted Services）
+## 后台任务
 
-#### IHostedService 与 BackgroundService
+`BackgroundService` 是托管后台任务的标准方式：
 
 ```csharp
 // 1. 实现后台服务
@@ -854,16 +799,14 @@ public class EmailBackgroundService : BackgroundService
 builder.Services.AddHostedService<EmailBackgroundService>();
 ```
 
-#### 常用后台任务场景
-
-| 场景   | 实现方式                               | 说明      |
+| 场景 | 实现方式 | 说明 |
 | ---- | ---------------------------------- | ------- |
-| 定时任务 | `BackgroundService` + `Timer`      | 定期执行    |
-| 队列消费 | `BackgroundService` + `Channel`    | 处理消息队列  |
-| 长连接  | `IHostedService`                   | 保持持久连接  |
+| 定时任务 | `BackgroundService` + `Timer` | 定期执行 |
+| 队列消费 | `BackgroundService` + `Channel` | 处理消息队列 |
+| 长连接 | `IHostedService` | 保持持久连接 |
 | 启动任务 | `IHostedService` 在 `StartAsync` 执行 | 应用启动时运行 |
 
-#### 使用 Channel 实现队列
+用 Channel 做队列：
 
 ```csharp
 // 1. 创建队列
@@ -929,9 +872,9 @@ public async Task<IActionResult> SendEmail([FromBody] EmailRequest request)
 
 ---
 
-### 文件与流处理（Files & Streaming）
+## 文件和流处理
 
-#### 大文件下载
+大文件下载用流式：
 
 ```csharp
 [HttpGet("download/{id}")]
@@ -941,14 +884,14 @@ public async Task<IActionResult> Download(string id)
     if (!System.IO.File.Exists(filePath))
         return NotFound();
 
-    // 使用 FileStreamResult 流式返回，不加载到内存
+    // FileStreamResult 流式返回，不加载到内存
     var stream = System.IO.File.OpenRead(filePath);
     var contentType = MimeTypes.GetMimeType(Path.GetExtension(filePath));
     return File(stream, contentType, Path.GetFileName(filePath));
 }
 ```
 
-#### 大文件上传（流式）
+大文件上传：
 
 ```csharp
 [HttpPost("upload")]
@@ -972,7 +915,7 @@ public async Task<IActionResult> Upload([FromForm] IFormFile file)
 }
 ```
 
-#### 异步流式响应（IAsyncEnumerable）
+异步流式返回：
 
 ```csharp
 [HttpGet("stream-products")]
@@ -987,18 +930,18 @@ public async IAsyncEnumerable<Product> GetProductsStream()
 
 ---
 
-### .NET 版本与新特性
+## .NET 版本演进
 
 | 版本 | 关键新特性 |
 |------|-----------|
-| **.NET Core 3.0** | Windows Forms、WPF、EF Core 3.0 |
-| **.NET 5** | C# 9、Source Generators |
-| **.NET 6 (LTS)** | Minimal APIs、DateOnly/TimeOnly、异步流 |
-| **.NET 7** | 输出缓存、限流中间件、类型转换器 |
-| **.NET 8 (LTS)** | 原生 AOT、Keyed Services、Blazor 增强 |
+| .NET Core 3.0 | Windows Forms、WPF、EF Core 3.0 |
+| .NET 5 | C# 9、Source Generators |
+| .NET 6 (LTS) | Minimal APIs、DateOnly/TimeOnly、异步流 |
+| .NET 7 | 输出缓存、限流中间件、类型转换器 |
+| .NET 8 (LTS) | 原生 AOT、Keyed Services、Blazor 增强 |
 
 ```csharp
-// .NET 6+ Minimal API 示例
+// .NET 6+ Minimal API
 var app = WebApplication.Create(args);
 
 app.MapGet("/", () => "Hello, Minimal API!");
@@ -1014,9 +957,9 @@ app.Run();
 
 ---
 
-## 第五部分：面试避坑清单
+## 容易踩的坑
 
-| 序号 | ❌ 常见错误 | ✅ 正确理解 |
+| 序号 | 常见错误 | 正确理解 |
 |------|-----------|-----------|
 | 1 | 生产环境直接将 Kestrel 暴露给互联网 | 使用反向代理（Nginx/IIS）增加安全层 |
 | 2 | 忘记配置健康检查 | Kubernetes/负载均衡器依赖健康检查进行服务发现 |
@@ -1033,15 +976,4 @@ app.Run();
 
 ## 小结
 
-ASP.NET Core 的部署、性能优化和运维是生产环境的关键能力：
-
-- **托管与部署**：Kestrel + 反向代理是推荐的生产架构，容器化是现代应用的趋势
-- **性能优化**：合理使用缓存（内存/分布式/响应/输出）、压缩、异步编程
-- **监控与可观测性**：健康检查、结构化日志、分布式追踪、指标聚合是生产必备
-- **高级特性**：SignalR 实时通信、BackgroundService 后台任务、流式文件处理
-
-回顾全文，记住三个核心原则：
-
-1. **生产环境用反向代理**：Kestrel + Nginx/IIS 是标准架构
-2. **监控优先**：健康检查 + 日志 + 追踪 + 指标，缺一不可
-3. **异步贯穿始终**：从控制器到数据库，全链路使用 async/await
+部署、性能、运维这三件事记住三个原则：生产环境 Kestrel 后面必须有反向代理；健康检查、日志、追踪、指标缺一不可；从控制器到数据库一路 async/await。剩下的缓存选型（单机内存、多机 Redis）和容器化发布，都是顺着这三条推出来的。

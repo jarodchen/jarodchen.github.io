@@ -15,23 +15,15 @@ tags:
 
 # ASP.NET Core 面试题 高级主题与扩展知识
 
-> 除了核心概念，ASP.NET Core 还有许多“隐藏的宝藏”——从 Minimal API 到 Endpoint Routing，从标准化错误响应到响应压缩，掌握它们能让你从“会用”走向“精通”。
-
-在 ASP.NET Core 面试中，除了常规的核心概念，面试官还会考察一些**高级主题和扩展知识**：IActionResult vs ActionResult`<T>`、Minimal API 的应用场景、Endpoint Routing 的设计理念、标准化错误响应格式等。这些问题往往是区分“知其然”和“知其所以然”的关键。
-
-本文将继续补充 ASP.NET Core 的高阶知识点，覆盖从基础到进阶，帮助你在面试中展现更完整的技术视野。
+有回对接一个第三方系统，他们拿 Swagger 文档解析返回类型，结果我的 Action 全写的 `IActionResult`，文档里啥类型信息都没有，对方折腾了两天才对清楚字段。从那以后我写新接口都先想一遍：这个返回类型要不要强类型，要不要标准化错误格式。这篇把容易被忽略的高阶知识点收一遍。
 
 ---
 
-## 第一部分：控制器与结果篇
+## `IActionResult` 和 `ActionResult<T>`
 
-### IActionResult 与 ActionResult`<T>` 的区别
+Action 返回类型两种常见选择。
 
-在 ASP.NET Core 控制器中，Action 方法的返回类型有两种常见选择：`IActionResult` 和 `ActionResult<T>`。
-
-#### IActionResult（非泛型）
-
-`IActionResult` 是一个接口，表示 Action 方法可返回任意类型的 HTTP 响应。
+`IActionResult` 是接口，表示可返回任意类型的 HTTP 响应：
 
 ```csharp
 [HttpGet("{id}")]
@@ -44,13 +36,9 @@ public IActionResult GetProduct(int id)
 }
 ```
 
-**特点**：
-- 灵活：可返回任意结果类型（`OkResult`、`NotFoundResult`、`RedirectResult` 等）
-- 无类型信息：返回值的类型对框架不可见，需要额外的 `[ProducesResponseType]` 特性辅助 Swagger
+特点是灵活，可返回任意结果类型；但返回值类型对框架不可见，需要 `[ProducesResponseType]` 特性辅助 Swagger。
 
-#### ActionResult`<T>`（泛型）
-
-`ActionResult<T>` 是一个泛型类型，将 HTTP 响应和强类型数据结合在一起。
+`ActionResult<T>` 是泛型，把 HTTP 响应和强类型数据绑在一起：
 
 ```csharp
 [HttpGet("{id}")]
@@ -63,32 +51,25 @@ public ActionResult<Product> GetProduct(int id)
 }
 ```
 
-**特点**：
-- 强类型：返回的数据类型明确
-- Swagger 友好：可自动推断返回类型，无需 `[ProducesResponseType]`
-- 可读性更好：在代码中清楚表达 Action 的返回类型
-
-#### 对比总结
+特点是强类型；Swagger 可自动推断；返回类型一眼看明白。
 
 | 对比维度 | `IActionResult` | `ActionResult<T>` |
 |---------|----------------|-------------------|
-| **类型信息** | ❌ 无类型信息 | ✅ 强类型 `T` |
-| **Swagger/OpenAPI** | 需要 `[ProducesResponseType]` 手动标注 | 可自动推断 |
-| **灵活性** | ✅ 高，可返回任意类型 | ⚠️ 中等，适合单一返回类型 |
-| **可读性** | ⚠️ 返回类型不明确 | ✅ 清晰表达返回类型 |
-| **适用场景** | 多种返回类型、复杂逻辑 | 简单 CRUD、类型明确的场景 |
-
-#### 推荐原则
+| 类型信息 | 无类型信息 | 强类型 `T` |
+| Swagger/OpenAPI | 需要 `[ProducesResponseType]` 手动标注 | 可自动推断 |
+| 灵活性 | 高，可返回任意类型 | 中等，适合单一返回类型 |
+| 可读性 | 返回类型不明确 | 清晰表达返回类型 |
+| 适用场景 | 多种返回类型、复杂逻辑 | 简单 CRUD、类型明确的场景 |
 
 ```csharp
-// ✅ 简单 API → ActionResult<T>
+// 简单 API → ActionResult<T>
 [HttpGet]
 public ActionResult<List<Product>> GetProducts()
 {
     return Ok(_service.GetAll());
 }
 
-// ✅ 复杂场景（多种返回类型）→ IActionResult
+// 复杂场景（多种返回类型）→ IActionResult
 [HttpPost]
 public IActionResult Create([FromBody] Product product)
 {
@@ -105,11 +86,9 @@ public IActionResult Create([FromBody] Product product)
 
 ---
 
-## 第二部分：托管与迁移篇
+## Startup 角色的演变
 
-### Startup 角色的演变
-
-#### .NET 5 及更早：双文件模式
+.NET 5 及更早是双文件模式：
 
 ```csharp
 // Program.cs
@@ -158,7 +137,7 @@ public class Startup
 }
 ```
 
-#### .NET 6+ Minimal Hosting：单文件模式
+.NET 6+ 单文件模式：
 
 ```csharp
 // Program.cs（顶层语句）
@@ -175,26 +154,21 @@ app.MapControllers();
 app.Run();
 ```
 
-#### 核心变化
-
 | 对比维度 | .NET 5（Startup） | .NET 6+（Minimal Hosting） |
 |---------|------------------|---------------------------|
-| **代码组织** | Program.cs + Startup.cs | 单文件 Program.cs |
-| **配置方式** | 使用 `Startup` 类中的 `ConfigureServices` / `Configure` | 直接在 `Program.cs` 中使用 `builder` 和 `app` |
-| **冗余度** | 较高 | 精简 |
-| **灵活性** | 结构清晰，适合复杂项目 | 更灵活，适合快速开发 |
+| 代码组织 | Program.cs + Startup.cs | 单文件 Program.cs |
+| 配置方式 | `ConfigureServices` / `Configure` | 直接在 `Program.cs` 用 `builder` 和 `app` |
+| 冗余度 | 较高 | 精简 |
+| 灵活性 | 结构清晰，适合复杂项目 | 更灵活，适合快速开发 |
 
-> **结论**：`Startup` 在 .NET 6+ 中不再是必需的，但仍可用于组织结构。大多数新项目推荐使用 Minimal Hosting 模式。
+Startup 在 .NET 6+ 不再必需，但仍能用来组织结构。
 
 ---
 
-### 从 .NET 5 迁移到 .NET 8（或更新版本）
-
-#### 迁移步骤
+## 从 .NET 5 迁移到 .NET 8
 
 ```bash
-# 1. 更新目标框架
-# 在 .csproj 中修改
+# 1. 更新目标框架（.csproj 中）
 <TargetFramework>net8.0</TargetFramework>
 
 # 2. 升级 NuGet 包
@@ -205,19 +179,19 @@ dotnet update package
 # 将 Startup 逻辑移动到 Program.cs
 ```
 
-#### 迁移检查清单
+检查清单：
 
 | 检查项 | 说明 | 操作 |
 |--------|------|------|
-| **目标框架** | 更新为 `net8.0` | 修改 `.csproj` |
-| **NuGet 包** | 升级到兼容版本 | 更新所有包 |
-| **Startup 迁移** | 合并到 Minimal Hosting | 移至 `Program.cs` |
-| **弃用 API** | 检查已弃用的 API | 阅读迁移指南，替换为推荐方式 |
-| **中间件顺序** | 检查中间件顺序是否正确 | 参考新版本最佳实践 |
-| **路由模式** | 检查属性路由和传统路由 | 验证路由是否正确 |
-| **测试** | 充分测试 | 运行单元测试和集成测试 |
+| 目标框架 | 更新为 `net8.0` | 修改 `.csproj` |
+| NuGet 包 | 升级到兼容版本 | 更新所有包 |
+| Startup 迁移 | 合并到 Minimal Hosting | 移至 `Program.cs` |
+| 弃用 API | 检查已弃用的 API | 阅读迁移指南，替换为推荐方式 |
+| 中间件顺序 | 检查中间件顺序是否正确 | 参考新版本最佳实践 |
+| 路由模式 | 检查属性路由和传统路由 | 验证路由是否正确 |
+| 测试 | 充分测试 | 运行单元测试和集成测试 |
 
-#### 常见迁移问题
+常见迁移问题：
 
 | 问题 | 解决方案 |
 |------|----------|
@@ -228,13 +202,9 @@ dotnet update package
 
 ---
 
-## 第三部分：Minimal API 篇
+## Minimal API
 
-### 什么是 Minimal API？
-
-Minimal API 是 ASP.NET Core 6 引入的轻量级 API 开发模式。
-
-#### Minimal API 示例
+.NET 6 引入的轻量级 API 开发模式：
 
 ```csharp
 var app = WebApplication.Create(args);
@@ -259,18 +229,18 @@ app.MapPost("/products", async (Product product, AppDbContext db) =>
 app.Run();
 ```
 
-#### Minimal API vs Controllers
+跟 Controllers 对比：
 
 | 对比维度 | Minimal API | Controllers |
 |---------|-------------|-------------|
-| **仪式感** | 极低（仅需最少量代码） | 高（需 Controller 类、Action 方法、特性标注） |
-| **适用场景** | 微服务、简单 API、快速原型 | 大型应用、复杂业务逻辑、MVC 项目 |
-| **功能支持** | 基础功能（路由、依赖注入、模型绑定） | 完整功能（过滤器、模型验证、视图、区域） |
-| **OpenAPI 文档** | 需通过 `WithOpenApi()` 或 `OpenApi` 包 | 内置支持 Swashbuckle |
-| **代码组织** | 较难组织大型项目 | 良好支持分层和模块化 |
-| **测试难度** | 较难测试（需使用 `WebApplicationFactory`） | 较易测试（可直接实例化控制器） |
+| 仪式感 | 极低（仅需最少量代码） | 高（需 Controller 类、Action 方法、特性标注） |
+| 适用场景 | 微服务、简单 API、快速原型 | 大型应用、复杂业务逻辑、MVC 项目 |
+| 功能支持 | 基础功能（路由、依赖注入、模型绑定） | 完整功能（过滤器、模型验证、视图、区域） |
+| OpenAPI 文档 | 需通过 `WithOpenApi()` 或 `OpenApi` 包 | 内置支持 Swashbuckle |
+| 代码组织 | 较难组织大型项目 | 良好支持分层和模块化 |
+| 测试难度 | 较难测试（需使用 `WebApplicationFactory`） | 较易测试（可直接实例化控制器） |
 
-#### 什么时候使用 Minimal API？
+什么时候选哪个：
 
 ```text
 推荐 Minimal API：
@@ -290,29 +260,23 @@ app.Run();
 
 ---
 
-## 第四部分：路由与端点篇
+## Endpoint Routing
 
-### Endpoint Routing
+Endpoint Routing 是 ASP.NET Core 3.0 引入的集中式路由系统，把路由匹配和中间件解耦：
 
-Endpoint Routing 是 ASP.NET Core 3.0 引入的**集中式路由系统**，将路由匹配与中间件解耦。
-
-#### 核心设计理念
-
-```text
+```
 传统路由：中间件 → 路由匹配 → 执行 Action
 Endpoint Routing：中间件 → 端点选择 → 执行端点
 ```
 
-**关键优势**：
-
 | 优势 | 说明 |
 |------|------|
-| **解耦** | 路由逻辑从 MVC 中分离 |
-| **统一** | MVC、Razor Pages、Minimal API 使用同一路由系统 |
-| **灵活性** | 中间件可在路由选择前后执行 |
-| **性能** | 路由匹配优化，支持更多端点场景 |
+| 解耦 | 路由逻辑从 MVC 中分离 |
+| 统一 | MVC、Razor Pages、Minimal API 使用同一路由系统 |
+| 灵活性 | 中间件可在路由选择前后执行 |
+| 性能 | 路由匹配优化，支持更多端点场景 |
 
-#### 使用 Endpoint Routing
+用法：
 
 ```csharp
 // .NET 6+ Minimal Hosting
@@ -331,7 +295,7 @@ app.UseEndpoints(endpoints =>
 });
 ```
 
-#### 中间件与端点路由的交互
+中间件可以拿到选中的端点：
 
 ```csharp
 app.Use(async (context, next) =>
@@ -345,7 +309,7 @@ app.UseRouting();
 app.Use(async (context, next) =>
 {
     // 路由选择后，端点执行前
-    var endpoint = context.GetEndpoint();  // ✅ 可访问选中的端点
+    var endpoint = context.GetEndpoint();  // 可访问选中的端点
     await next();
 });
 
@@ -354,11 +318,9 @@ app.MapGet("/api/products", () => new[] { "Product1", "Product2" });
 
 ---
 
-### 传统路由 vs 特性路由
+## 传统路由和特性路由
 
-#### 传统路由（Conventional Routing）
-
-在 `Program.cs` 或 `Startup.cs` 中集中定义路由模板。
+传统路由在 `Program.cs` 集中定义：
 
 ```csharp
 // .NET 6+
@@ -372,14 +334,9 @@ endpoints.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 ```
 
-**特点**：
-- 集中管理，全局应用
-- 易于维护（所有路由在一个地方）
-- 适合传统 MVC 项目
+特点是集中管理；易于维护；适合传统 MVC 项目。
 
-#### 特性路由（Attribute Routing）
-
-在控制器或 Action 上使用 `[Route]`、`[HttpGet]`、`[HttpPost]` 等特性。
+特性路由在控制器或 Action 上标：
 
 ```csharp
 [ApiController]
@@ -394,22 +351,17 @@ public class ProductsController : ControllerBase
 }
 ```
 
-**特点**：
-- 灵活性高，可精确控制每个端点的路由
-- 更直观，与代码结构对应
-- Web API 推荐使用
-
-#### 对比总结
+特点是灵活；直观；Web API 推荐。
 
 | 对比维度 | 传统路由 | 特性路由 |
 |---------|---------|----------|
-| **定义方式** | 集中定义在 `Program.cs` | 分散在控制器/Action 上的特性 |
-| **灵活性** | 低（全局模板） | 高（精确控制每个端点） |
-| **可维护性** | 便于集中管理 | 便于按模块管理 |
-| **适用场景** | 传统 MVC | Web API、RESTful API |
-| **优先级** | 低（先匹配传统路由，再匹配特性路由） | 高（特性路由优先） |
+| 定义方式 | 集中定义在 `Program.cs` | 分散在控制器/Action 上的特性 |
+| 灵活性 | 低（全局模板） | 高（精确控制每个端点） |
+| 可维护性 | 便于集中管理 | 便于按模块管理 |
+| 适用场景 | 传统 MVC | Web API、RESTful API |
+| 优先级 | 低（先匹配传统路由，再匹配特性路由） | 高（特性路由优先） |
 
-#### 混合使用
+混用也可以：
 
 ```csharp
 // 混用传统路由和特性路由
@@ -427,15 +379,13 @@ public class DashboardController : Controller
 
 ---
 
-## 第五部分：API 文档与错误处理篇
-
-### 启用与自定义 OpenAPI / Swagger UI
-
-#### 配置 Swagger
+## OpenAPI 和 Swagger
 
 ```bash
 dotnet add package Swashbuckle.AspNetCore
 ```
+
+配置：
 
 ```csharp
 // 1. 注册服务
@@ -490,19 +440,19 @@ if (app.Environment.IsDevelopment())
 }
 ```
 
-### 内容协商（Content Negotiation）
+---
 
-根据客户端 `Accept` 请求头自动选择响应格式。
+## 内容协商
 
-#### 默认行为
+根据客户端 `Accept` 头自动选响应格式：
 
-```text
+```
 Accept: application/json → 返回 JSON
 Accept: application/xml  → 返回 XML（需启用）
 Accept: text/plain       → 返回 406（如配置）
 ```
 
-#### 配置内容协商
+配置：
 
 ```csharp
 builder.Services.AddControllers(options =>
@@ -519,7 +469,7 @@ builder.Services.AddControllers()
     .AddXmlSerializerFormatters();
 ```
 
-#### 自定义格式化器
+自定义格式化器：
 
 ```csharp
 public class CustomOutputFormatter : IOutputFormatter
@@ -545,13 +495,11 @@ builder.Services.AddControllers(options =>
 });
 ```
 
-### WebAPI 中的 ProblemDetails
+---
 
-`ProblemDetails` 是 **RFC 7807** 定义的标准化错误响应格式。
+## ProblemDetails
 
-#### 默认使用
-
-在启用 `[ApiController]` 的控制器中，验证失败会**自动返回** `ProblemDetails`。
+`ProblemDetails` 是 RFC 7807 定义的标准化错误响应格式。`[ApiController]` 的控制器验证失败会自动返回：
 
 ```json
 {
@@ -566,7 +514,7 @@ builder.Services.AddControllers(options =>
 }
 ```
 
-#### 自定义 ProblemDetails
+自定义返回：
 
 ```csharp
 [HttpPost]
@@ -589,7 +537,7 @@ public IActionResult Create([FromBody] Product product)
 }
 ```
 
-#### 全局配置 ProblemDetails
+全局改验证失败响应：
 
 ```csharp
 builder.Services.Configure<ApiBehaviorOptions>(options =>
@@ -619,9 +567,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 ```
 
----
-
-### 自定义错误响应（中间件方式）
+全局异常中间件也走 ProblemDetails：
 
 ```csharp
 app.UseExceptionHandler(errorApp =>
@@ -662,11 +608,9 @@ app.UseExceptionHandler(errorApp =>
 
 ---
 
-## 第六部分：性能与序列化篇
+## CancellationToken
 
-### 在 API 中使用 CancellationToken
-
-`CancellationToken` 可用于取消长时间运行的异步操作。
+客户端断开或超时的时候及时取消长任务：
 
 ```csharp
 [HttpGet("slow-operation")]
@@ -690,14 +634,13 @@ public class ProductService
 }
 ```
 
-**关键点**：
-- 当客户端断开连接或超时时，`CancellationToken` 会被触发
-- 提升资源利用率（避免浪费资源处理已取消的请求）
-- 需要将令牌传递给所有可取消的异步调用
+要点：客户端断开或超时时令牌触发；避免浪费资源处理已取消的请求；令牌要一路传到所有可取消的异步调用里。
 
-### 默认文件上传大小限制
+---
 
-#### 默认值
+## 文件上传大小限制
+
+默认值：
 
 | 环境 | 默认限制 |
 |------|----------|
@@ -705,7 +648,7 @@ public class ProductService
 | IIS | 28.6 MB |
 | IIS Express | 30 MB |
 
-#### 配置方式
+配置方式：
 
 ```csharp
 // 1. 在控制器或 Action 上配置
@@ -739,9 +682,9 @@ builder.Services.Configure<FormOptions>(options =>
 </system.webServer>
 ```
 
-### 启用 Gzip 或 Brotli 压缩
+---
 
-#### 配置压缩中间件
+## 响应压缩
 
 ```csharp
 builder.Services.AddResponseCompression(options =>
@@ -780,31 +723,26 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options =>
 app.UseResponseCompression();
 ```
 
-#### 压缩中间件位置
+位置要在静态文件之前：
 
 ```csharp
-// ⚠️ 重要：UseResponseCompression 应在静态文件之前
 app.UseResponseCompression();  // 先启用压缩
 app.UseStaticFiles();          // 后提供静态文件
 ```
 
-#### 压缩效果对比
-
 | 压缩算法 | 压缩率 | 压缩速度 | 解压速度 |
 |---------|--------|---------|----------|
-| Brotli | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐ |
-| Gzip | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ |
-| 未压缩 | - | - | ⭐⭐⭐⭐⭐ |
+| Brotli | 最高 | 较慢 | 较快 |
+| Gzip | 较高 | 较快 | 快 |
+| 未压缩 | - | 最快 | 最快 |
 
-**建议**：
-- 静态文件用 Brotli（压缩率高）
-- 动态内容用 Gzip（速度较快）
+静态文件用 Brotli（压缩率高），动态内容用 Gzip（速度快）。
 
 ---
 
-### JSON 选项：System.Text.Json vs Newtonsoft.Json
+## JSON 序列化
 
-#### System.Text.Json（默认）
+System.Text.Json（默认）：
 
 ```csharp
 builder.Services.AddControllers()
@@ -818,18 +756,9 @@ builder.Services.AddControllers()
     });
 ```
 
-**优点**：
-- 内置，无需额外包
-- 性能优秀（比 Newtonsoft 快 20-30%）
-- 内存占用更低
-- 原生支持 `async` 序列化
+优点：内置；性能优秀（比 Newtonsoft 快 20-30%）；内存占用低；原生支持 async 序列化。缺点：功能相对精简；多态反序列化要额外配置；`JsonDocument` 只读。
 
-**缺点**：
-- 功能相对精简
-- 多态反序列化需要额外配置
-- `JsonDocument` 为只读
-
-#### Newtonsoft.Json（需安装包）
+Newtonsoft.Json：
 
 ```bash
 dotnet add package Microsoft.AspNetCore.Mvc.NewtonsoftJson
@@ -847,17 +776,9 @@ builder.Services.AddControllers()
     });
 ```
 
-**优点**：
-- 功能更丰富，支持高级场景
-- 多态反序列化（`JsonConverter`）
-- 更成熟的生态系统
+优点：功能丰富；多态反序列化（`JsonConverter`）；生态成熟。缺点：要额外包；性能略逊于 System.Text.Json；内存开销更大。
 
-**缺点**：
-- 需要额外包
-- 性能略逊于 System.Text.Json
-- 更多内存开销
-
-#### 选择建议
+怎么选：
 
 ```text
 推荐 System.Text.Json：
@@ -875,11 +796,9 @@ builder.Services.AddControllers()
 
 ---
 
-### 版本冲突处理
+## 版本冲突处理
 
-当多个依赖引用同一库的不同版本时，可能会发生版本冲突。
-
-#### .NET Framework 方案（Binding Redirects）
+.NET Framework 用 Binding Redirects：
 
 ```xml
 <configuration>
@@ -895,7 +814,7 @@ builder.Services.AddControllers()
 </configuration>
 ```
 
-#### .NET Core / .NET 5+ 方案
+.NET Core / .NET 5+ 用中央包版本管理：
 
 ```xml
 <!-- 使用中央包版本管理 -->
@@ -909,20 +828,18 @@ builder.Services.AddControllers()
 </ItemGroup>
 ```
 
-#### 解决方案
-
 | 方案 | 说明 |
 |------|------|
-| **升级依赖** | 将所有依赖升级到最新兼容版本 |
-| **整合依赖** | 检查是否可以使用相同的库版本 |
-| **中央包版本管理** | .NET 5+ 使用 `CentralPackageVersions` |
-| **修改包引用** | 在项目文件中直接指定版本号 |
+| 升级依赖 | 将所有依赖升级到最新兼容版本 |
+| 整合依赖 | 检查是否可以使用相同的库版本 |
+| 中央包版本管理 | .NET 5+ 使用 `CentralPackageVersions` |
+| 修改包引用 | 在项目文件中直接指定版本号 |
 
 ---
 
-## 第七部分：面试避坑清单
+## 容易踩的坑
 
-| 序号 | ❌ 常见错误 | ✅ 正确理解 |
+| 序号 | 常见错误 | 正确理解 |
 |------|-----------|-----------|
 | 1 | 认为 `ActionResult<T>` 总比 `IActionResult` 好 | 复杂场景用 `IActionResult`，简单 API 用 `ActionResult<T>` |
 | 2 | .NET 6+ 项目中仍强制使用 `Startup` | .NET 6+ 推荐 Minimal Hosting，`Startup` 非必需 |
@@ -939,22 +856,4 @@ builder.Services.AddControllers()
 
 ## 小结
 
-本文涵盖了 ASP.NET Core 的高级主题和扩展知识：
-
-- **IActionResult vs ActionResult`<T>`**：简单 API 用 `ActionResult<T>`，复杂场景用 `IActionResult`
-- **Startup 角色的演变**：.NET 6+ 采用 Minimal Hosting，更精简灵活
-- **Minimal API**：轻量级 API 开发模式，适合微服务和快速原型
-- **Endpoint Routing**：集中式路由系统，将路由匹配与中间件解耦
-- **传统 vs 特性路由**：特性路由更灵活，Web API 推荐使用
-- **OpenAPI / Swagger**：自动生成 API 文档，支持自定义
-- **内容协商**：根据 `Accept` 头自动选择响应格式
-- **ProblemDetails**：RFC 7807 标准化错误响应
-- **CancellationToken**：支持请求取消，提升资源利用率
-- **响应压缩**：启用 Gzip/Brotli，减少带宽消耗
-- **JSON 序列化**：System.Text.Json vs Newtonsoft.Json，根据需求选择
-
-回顾全文，记住三个核心原则：
-
-1. **选择合适的工具**：根据场景选择 Minimal API vs Controllers、ActionResult`<T>` vs IActionResult
-2. **遵循标准化**：使用 ProblemDetails 标准化错误响应，使用 OpenAPI 标准化文档
-3. **关注性能和用户体验**：启用响应压缩、支持请求取消、配置合理上传限制
+高级主题记三条：选型看场景——Minimal API 配微服务、Controllers 配大型应用；标准化——错误响应用 ProblemDetails（RFC 7807）、文档用 OpenAPI；性能和体验——开响应压缩、支持 CancellationToken、上传限制按需配。JSON 序列化默认 System.Text.Json，遇到多态再换 Newtonsoft。

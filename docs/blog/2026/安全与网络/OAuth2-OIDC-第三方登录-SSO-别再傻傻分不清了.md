@@ -232,7 +232,7 @@ SSO = Single Sign-On，单点登录。
 
 > **OIDC 可以用来实现 SSO，但 OIDC ≠ SSO。SSO 也不一定用 OIDC，企业里很多用 SAML。**
 
-## 关系图：一张图看清所有
+## 关系图
 
 ```
 协议层

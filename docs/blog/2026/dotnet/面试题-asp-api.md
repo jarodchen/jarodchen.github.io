@@ -15,62 +15,54 @@ tags:
 
 # ASP.NET Core 面试题 Web API
 
-> 从 REST 基础到生产级 API 设计，一套完整的 ASP.NET Core Web API 知识体系。
-
-在如今的开发环境中，Web API 已成为前后端分离架构的核心枢纽。无论是为 SPA 应用提供数据接口，还是构建微服务体系的通信基础，ASP.NET Core Web API 都是 .NET 开发者的必备技能。本文将系统性地梳理 Web API 的核心知识点，从 REST 理论基础到生产级最佳实践，一网打尽。
+刚工作那会儿我写接口，URL 叫 `/api/GetUsers`，参数全塞在 query string 里，返回状态码永远是 200，错误信息也装在 200 的 body 里。前端同事骂了我半年，说这接口根本没法维护。后来才知道，这一套全是反着 REST 写的。
 
 ---
 
-## 第一部分：REST 基础篇（必答送分题）
+## REST 是个什么东西
 
-### 什么是 REST？如何在 ASP.NET Core 中设计 RESTful API？
-
-#### REST 定义
-
-**REST（Representational State Transfer，表述性状态转移）** 是 Roy Fielding 在 2000 年博士论文中提出的一种**分布式系统架构风格**。它不是一个协议，而是一组设计约束。
-
-**REST 的六大约束**：
+REST（表述性状态转移）是 Roy Fielding 在 2000 年博士论文里提的一种架构风格。它不是协议，就是一组设计约束：
 
 | 约束 | 说明 |
 |------|------|
-| **客户端-服务器** | 关注点分离，客户端负责 UI，服务器负责数据存储和业务逻辑 |
-| **无状态** | 每个请求必须包含所有必要信息，服务器不保存客户端上下文 |
-| **可缓存** | 响应应标明是否可缓存，以提高性能 |
-| **分层系统** | 客户端不应关心它直接连接的是最终服务器还是中间代理 |
-| **统一接口** | 统一的资源操作方式（URI + HTTP 方法 + 状态码） |
-| **按需代码（可选）** | 服务器可向客户端返回可执行代码（如 JavaScript） |
+| 客户端-服务器 | 关注点分离，客户端负责 UI，服务器负责数据存储和业务逻辑 |
+| 无状态 | 每个请求必须包含所有必要信息，服务器不保存客户端上下文 |
+| 可缓存 | 响应应标明是否可缓存，以提高性能 |
+| 分层系统 | 客户端不应关心它直接连接的是最终服务器还是中间代理 |
+| 统一接口 | 统一的资源操作方式（URI + HTTP 方法 + 状态码） |
+| 按需代码（可选） | 服务器可向客户端返回可执行代码（如 JavaScript） |
 
-#### RESTful API 设计原则
+落到实践上，核心就几条。
 
-**1. 使用 HTTP 方法表达操作**
+第一，用 HTTP 方法表达操作：
 
 | HTTP 方法 | 操作 | 幂等性 | 安全性 | 说明 |
 |-----------|------|--------|--------|------|
-| `GET` | 查询资源 | ✅ 是 | ✅ 是 | 不应修改服务器状态 |
-| `POST` | 创建资源 | ❌ 否 | ❌ 否 | 非幂等，多次创建会产生多个资源 |
-| `PUT` | 全量更新 | ✅ 是 | ❌ 否 | 幂等，相同请求多次执行结果一致 |
-| `PATCH` | 部分更新 | ❌ 否 | ❌ 否 | 非幂等（取决于实现），RFC 5789 |
-| `DELETE` | 删除资源 | ✅ 是 | ❌ 否 | 幂等，删除不存在的资源返回 404 |
+| `GET` | 查询资源 | 是 | 是 | 不应修改服务器状态 |
+| `POST` | 创建资源 | 否 | 否 | 非幂等，多次创建会产生多个资源 |
+| `PUT` | 全量更新 | 是 | 否 | 幂等，相同请求多次执行结果一致 |
+| `PATCH` | 部分更新 | 否 | 否 | 非幂等（取决于实现），RFC 5789 |
+| `DELETE` | 删除资源 | 是 | 否 | 幂等，删除不存在的资源返回 404 |
 
-> **幂等性**：相同请求重复执行多次，产生的结果相同。`PUT` 请求无论执行多少次，资源的最终状态一致。
+所谓幂等，就是同一个请求重复执行多次，结果一样。`PUT` 不管调多少次，资源最终状态都一致。
 
-**2. URI 使用名词表示资源**
+第二，URI 用名词表示资源，别写 RPC 风格：
 
 ```
-✅ 好的设计
+好的设计
 GET    /api/users              → 查询用户列表
 GET    /api/users/{id}         → 查询单个用户
 POST   /api/users              → 创建用户
 PUT    /api/users/{id}         → 更新用户
 DELETE /api/users/{id}         → 删除用户
 
-❌ 不好的设计（RPC 风格）
+不好的设计（RPC 风格）
 GET    /api/GetUsers
 POST   /api/CreateUser
 POST   /api/UpdateUser
 ```
 
-**3. 使用合适的 HTTP 状态码**
+第三，状态码要用对：
 
 | 状态码 | 含义 | 使用场景 |
 |--------|------|----------|
@@ -84,13 +76,9 @@ POST   /api/UpdateUser
 | `409 Conflict` | 资源冲突 | 并发冲突、唯一键冲突 |
 | `500 Internal Server Error` | 服务器错误 | 未预期的服务端异常 |
 
-**4. 无状态通信**
+第四，每个请求自包含全部信息，认证令牌（比如 JWT）每个请求都得带。
 
-每个请求必须包含处理所需的全部信息，服务器不保存任何客户端状态。认证信息（如 JWT）应在每个请求中携带。
-
-**5. HATEOAS（超媒体驱动，可选）**
-
-在响应中包含相关资源的链接，使客户端可以通过这些链接发现 API 能力，降低耦合度。
+第五，HATEOAS（超媒体驱动）是可选项，在响应里带上相关资源的链接，客户端顺着链接就能发现 API 的能力：
 
 ```json
 {
@@ -103,17 +91,13 @@ POST   /api/UpdateUser
 }
 ```
 
-> 💡 **面试金句**
->
-> “REST 是一种架构风格而非协议，其核心是资源导向。我设计 RESTful API 时，会遵循：使用名词作为 URI、通过 HTTP 方法表达操作意图、合理使用状态码、保持无状态通信。在 ASP.NET Core 中，结合 `[ApiController]`、`[Route]` 特性和强类型 `ActionResult<T>` 可以很好地实现这些原则。”
+> "REST 是一种架构风格而非协议，其核心是资源导向。我设计 RESTful API 时，会遵循：使用名词作为 URI、通过 HTTP 方法表达操作意图、合理使用状态码、保持无状态通信。在 ASP.NET Core 中，结合 `[ApiController]`、`[Route]` 特性和强类型 `ActionResult<T>` 可以很好地实现这些原则。"
 
 ---
 
-## 第二部分：控制器与路由篇
+## [ApiController] 帮你省了什么
 
-### [ApiController] 特性及其优势
-
-`[ApiController]` 是 ASP.NET Core 2.1 引入的特性，专为 Web API 控制器设计，提供了一系列智能默认行为。**强烈建议在所有 API 控制器上使用此特性**。
+`[ApiController]` 是 ASP.NET Core 2.1 引入的，专为 API 控制器设计，一堆默认行为都自动开了。API 控制器建议都挂上：
 
 ```csharp
 [ApiController]
@@ -124,14 +108,10 @@ public class UsersController : ControllerBase
 }
 ```
 
-#### 主要优势
-
-**1. 自动模型验证**
-
-控制器执行前自动检查 `ModelState`，验证失败时自动返回 `400 Bad Request`，无需手动编写 `if (!ModelState.IsValid)`。
+它帮你干的第一件事是自动模型验证。控制器执行前自动检查 `ModelState`，验证失败直接返回 400，不用再手写 `if (!ModelState.IsValid)`：
 
 ```csharp
-// ❌ 不再需要这样写
+// 以前要这么写
 [HttpPost]
 public IActionResult Create(User user)
 {
@@ -142,17 +122,15 @@ public IActionResult Create(User user)
     // ...
 }
 
-// ✅ [ApiController] 自动处理验证失败
+// 现在验证失败，请求根本进不了这个方法
 [HttpPost]
 public IActionResult Create(User user)
 {
-    // 如果验证失败，请求根本不会进入这个方法
+    // 业务逻辑
 }
 ```
 
-**2. 自动参数来源推断**
-
-根据参数类型自动推断绑定来源，减少冗余特性标注：
+第二件事是自动推断参数来源：
 
 | 参数类型 | 默认绑定来源 | 示例 |
 |---------|------------|------|
@@ -176,11 +154,9 @@ public class ProductsController : ControllerBase
 }
 ```
 
-> ⚠️ **注意**：自动推断也有陷阱——如果复杂类型同时从多个来源绑定，可能导致歧义。推荐在**复杂场景**中**显式标注** `[FromXxx]` 特性。
+不过自动推断也有坑：复杂类型同时从多个来源绑定时容易歧义。复杂场景下还是显式标 `[FromXxx]` 比较稳。
 
-**3. 标准化错误响应**
-
-验证失败时返回 `ProblemDetails` 格式（RFC 7807），客户端可统一解析错误信息：
+第三件事是标准化错误响应。验证失败返回 `ProblemDetails` 格式（RFC 7807），客户端可以统一解析：
 
 ```json
 {
@@ -195,11 +171,9 @@ public class ProductsController : ControllerBase
 }
 ```
 
-**4. 多体参数限制**
+第四件事是限制 `[FromBody]` 参数最多一个，避免以前多个复杂参数从同一请求体绑定的混乱。
 
-`[ApiController]` 会限制 `[FromBody]` 参数最多只能有一个，避免了传统 ASP.NET MVC 中多个复杂参数从同一个请求体绑定的混乱。
-
-#### 典型用法
+典型写法是 `[ApiController]` + `ControllerBase` + `ActionResult<T>` 三件套：
 
 ```csharp
 [ApiController]
@@ -222,15 +196,11 @@ public class UsersController : ControllerBase
 }
 ```
 
-> **最佳实践**：`[ApiController]` + `ControllerBase` + `ActionResult<T>` 是 ASP.NET Core Web API 的标准组合。
-
 ---
 
-### Web API 路由约定
+## 路由怎么写
 
-ASP.NET Core Web API **强烈推荐使用属性路由**（Attribute Routing），而非传统集中式路由。
-
-#### 属性路由基础
+Web API 推荐用属性路由，而不是传统的集中式路由：
 
 ```csharp
 [ApiController]
@@ -245,7 +215,7 @@ public class ProductsController : ControllerBase
 }
 ```
 
-#### 路由模板语法
+模板语法记这些就够：
 
 | 语法 | 说明 | 示例 |
 |------|------|------|
@@ -257,7 +227,7 @@ public class ProductsController : ControllerBase
 | `[controller]` | 控制器名占位符 | 自动替换为 `ProductsController` → `Products` |
 | `[action]` | 操作名占位符 | 自动替换为方法名 `GetById` |
 
-#### 可用约束类型
+常用的类型约束：
 
 | 约束 | 说明 | 示例 |
 |------|------|------|
@@ -272,7 +242,7 @@ public class ProductsController : ControllerBase
 | `length(n,m)` | 长度范围 | `{name:length(3,20)}` |
 | `regex(表达式)` | 正则匹配 | `{id:regex(^[a-zA-Z0-9]+$)}` |
 
-#### 传统路由（集中式）
+集中式路由也还能用：
 
 ```csharp
 app.MapControllerRoute(
@@ -280,26 +250,17 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 ```
 
-对应的 URL：`/Products/Get/5`
-
-> **选型建议**：
-> - **Web API** → 属性路由（灵活、直观、与资源绑定紧密）
-> - **传统 MVC 页面** → 集中路由 + 属性路由混合
-> - **大小写**：路由匹配不区分大小写，但 REST 社区推荐统一使用小写 URI
+对应的 URL 是 `/Products/Get/5`。Web API 用属性路由更灵活直观，传统 MVC 页面可以集中路由和属性路由混着用。路由匹配本身不区分大小写，但 REST 社区一般统一用小写 URI。
 
 ---
 
-### API 版本管理
+## API 版本管理
 
-API 版本管理允许 API 在演进时保持向后兼容。通过 `Microsoft.AspNetCore.Mvc.Versioning` 包实现。
-
-**安装**：
+版本管理让接口演进时保持向后兼容，用 `Microsoft.AspNetCore.Mvc.Versioning` 包实现：
 
 ```bash
 dotnet add package Microsoft.AspNetCore.Mvc.Versioning
 ```
-
-#### 配置
 
 ```csharp
 services.AddApiVersioning(options =>
@@ -316,16 +277,7 @@ services.AddApiVersioning(options =>
 });
 ```
 
-#### 四种版本管理方式
-
-| 方式 | 示例 | 特点 |
-|------|------|------|
-| **URL Path** | `/api/v1/products` | 最直观，推荐 REST API |
-| **Query String** | `/api/products?api-version=1.0` | 简单，URL 不变 |
-| **Header** | `X-API-Version: 1.0` | 隐藏版本信息，URI 干净 |
-| **Media Type** | `Accept: application/vnd.company.v1+json` | 符合 REST 理念，但复杂 |
-
-#### 在控制器中使用
+四种读法和详细配置在《API 版本控制》那篇里写过了，这里不重复。控制器里的用法大致是：
 
 ```csharp
 [ApiController]
@@ -352,19 +304,9 @@ public class ProductsController : ControllerBase
 
 ---
 
-## 第三部分：数据交互篇
+## 内容协商
 
-### 内容协商（Content Negotiation）
-
-内容协商让 API 根据客户端的 `Accept` 请求头返回不同格式的响应（JSON、XML 等）。
-
-#### 默认行为
-
-- 默认仅支持 **JSON**（基于 `System.Text.Json`）
-- 客户端请求 `Accept: application/json` 时返回 JSON
-- 如果请求的格式不支持，默认返回 JSON（除非配置 `ReturnHttpNotAcceptable`）
-
-#### 启用 XML 支持
+内容协商就是根据客户端的 `Accept` 头返回不同格式。默认只支持 JSON（基于 `System.Text.Json`），客户端要 XML 就不给，默认还是回 JSON。
 
 ```csharp
 services.AddControllers()
@@ -372,7 +314,7 @@ services.AddControllers()
     // 或 .AddXmlDataContractSerializerFormatters();  // 使用 DataContractSerializer
 ```
 
-#### 配置严格内容协商
+想严格一点，不支持的格式直接回 406：
 
 ```csharp
 services.AddControllers(options =>
@@ -381,7 +323,7 @@ services.AddControllers(options =>
 });
 ```
 
-#### 请求示例
+效果是：
 
 ```
 GET /api/products/1
@@ -390,7 +332,7 @@ Accept: application/xml     → 返回 XML
 Accept: text/plain          → 返回 406（如果配置了严格模式）
 ```
 
-#### 选择序列化器
+序列化器怎么选：
 
 | 序列化器 | 使用方式 | 特点 |
 |---------|---------|------|
@@ -401,9 +343,9 @@ Accept: text/plain          → 返回 406（如果配置了严格模式）
 
 ---
 
-### 参数绑定：Body、Query、Route、Form
+## 参数从哪来
 
-ASP.NET Core 支持从多种来源绑定参数，可通过特性显式指定：
+ASP.NET Core 支持从多种来源绑定参数，用特性显式指定：
 
 ```csharp
 [ApiController]
@@ -423,7 +365,7 @@ public class OrdersController : ControllerBase
 }
 ```
 
-#### 参数来源推断规则
+默认推断规则：
 
 | 参数类型 | 默认来源 | 说明 |
 |---------|---------|------|
@@ -432,15 +374,13 @@ public class OrdersController : ControllerBase
 | `IFormFile` | `[FromForm]` | 表单文件上传 |
 | `CancellationToken`, `HttpContext` | 框架自动注入 | 不需要指定来源 |
 
-> **最佳实践**：复杂场景下**显式标注**来源特性，代码可读性更高，避免歧义。
+复杂场景显式标注来源，可读性更好，也避免歧义。
 
 ---
 
-### 大文件上传与下载
+## 大文件上传下载
 
-#### 上传大文件
-
-**小文件（< 28MB）**：使用 `IFormFile`
+小文件（28MB 以下）直接用 `IFormFile`：
 
 ```csharp
 [HttpPost("upload")]
@@ -452,7 +392,7 @@ public async Task<IActionResult> Upload(IFormFile file)
 }
 ```
 
-**大文件（GB 级）**：使用流式上传，避免内存溢出
+GB 级大文件就得流式上传，不然内存直接爆：
 
 ```csharp
 [HttpPost("large-upload")]
@@ -480,13 +420,9 @@ public async Task<IActionResult> LargeUpload(CancellationToken ct)
 }
 ```
 
-**注意事项**：
+几个注意点：用 `FormOptions.MultipartBodyLengthLimit` 控制最大上传大小；禁用默认缓冲，别让整个文件进内存；生产环境最好做分块上传加断点续传。
 
-- 配置 `FormOptions.MultipartBodyLengthLimit` 控制最大上传大小
-- 禁用默认缓冲：避免整个文件加载到内存
-- 生产环境建议使用 **分块上传 + 断点续传**
-
-#### 下载大文件
+下载也一样，大文件用流：
 
 ```csharp
 [HttpGet("download/{id}")]
@@ -503,8 +439,6 @@ public async Task<IActionResult> Download(string id)
 }
 ```
 
-**最佳实践**：
-
 | 下载场景 | 推荐方式 | 说明 |
 |---------|---------|------|
 | 小文件（< 10MB） | `File(byte[], contentType, fileName)` | 一次性加载到内存 |
@@ -513,11 +447,9 @@ public async Task<IActionResult> Download(string id)
 
 ---
 
-## 第四部分：错误处理与状态码篇
+## 全局异常处理
 
-### 全局异常处理
-
-#### 生产 vs 开发环境
+开发和生产要区别对待：
 
 ```csharp
 if (app.Environment.IsDevelopment())
@@ -530,7 +462,7 @@ else
 }
 ```
 
-#### 统一返回 ProblemDetails（RFC 7807）
+生产环境想统一返回 ProblemDetails（RFC 7807），可以这么写：
 
 ```csharp
 app.UseExceptionHandler(errorApp =>
@@ -557,7 +489,7 @@ app.UseExceptionHandler(errorApp =>
 });
 ```
 
-**返回示例**：
+返回示例：
 
 ```json
 {
@@ -570,11 +502,11 @@ app.UseExceptionHandler(errorApp =>
 }
 ```
 
-> **位置建议**：异常处理中间件应放在管道**前部**（`UseRouting` 之前），确保能捕获后续所有中间件的异常。
+异常处理中间件要放在管道前部（`UseRouting` 之前），才能兜住后面所有中间件的异常。
 
 ---
 
-### 返回合适的 HTTP 状态码
+## 状态码怎么返回
 
 | 状态码 | 方法 | 使用场景 |
 |--------|------|----------|
@@ -588,7 +520,7 @@ app.UseExceptionHandler(errorApp =>
 | `409 Conflict` | `return Conflict()` | 并发冲突、唯一键冲突 |
 | `412 Precondition Failed` | `return StatusCode(412)` | ETag/If-Match 不满足 |
 
-#### 标准方法速查
+常用写法：
 
 ```csharp
 // 200 OK
@@ -617,19 +549,15 @@ return StatusCode(StatusCodes.Status412PreconditionFailed);
 
 ---
 
-## 第五部分：类型选择与性能优化篇
-
-### ActionResult`<T>` vs IActionResult
+## `ActionResult<T>` 还是 `IActionResult`
 
 | 对比维度 | `ActionResult<T>` | `IActionResult` |
 |---------|-------------------|-----------------|
-| **类型安全性** | ✅ 强类型，返回类型明确 | ❌ 弱类型，可返回任意内容 |
-| **Swagger/OpenAPI** | ✅ 自动推断返回类型 | ⚠️ 需要 `[Produces]` 特性辅助 |
-| **灵活性** | ⚠️ 中等，适合单一类型 | ✅ 高，适合多类型混合 |
-| **可读性** | ✅ 返回类型清晰 | ⚠️ 类型不够明确 |
-| **适用场景** | 简单 CRUD API | 复杂逻辑、多种返回类型 |
-
-#### 示例对比
+| 类型安全性 | 强类型，返回类型明确 | 弱类型，可返回任意内容 |
+| Swagger/OpenAPI | 自动推断返回类型 | 需要 `[Produces]` 特性辅助 |
+| 灵活性 | 中等，适合单一类型 | 高，适合多类型混合 |
+| 可读性 | 返回类型清晰 | 类型不够明确 |
+| 适用场景 | 简单 CRUD API | 复杂逻辑、多种返回类型 |
 
 ```csharp
 // ActionResult<T>：类型明确，Swagger 自动生成 200 和 404
@@ -653,16 +581,13 @@ public IActionResult Get(int id)
 }
 ```
 
-**推荐原则**：
-
-- **简单 CRUD API** → `ActionResult<T>`（更清晰，文档更好）
-- **复杂场景**（可能返回多种类型） → `IActionResult`（更灵活）
+简单 CRUD 用 `ActionResult<T>`，文档自动生成更省事；可能返回多种类型的复杂场景用 `IActionResult`。
 
 ---
 
-### 异步 API（async/await）
+## 异步 API
 
-ASP.NET Core 对异步 I/O 提供了**一等支持**。使用 `async/await` 时，线程在等待 I/O 期间会被释放回线程池，从而提升服务器的并发吞吐能力。
+ASP.NET Core 对异步 I/O 是一等支持。`async/await` 等待 I/O 的时候，线程释放回线程池，并发吞吐就上去了：
 
 ```csharp
 [HttpGet("{id:int}")]
@@ -675,19 +600,19 @@ public async Task<ActionResult<Product>> GetAsync(int id, CancellationToken ct)
 }
 ```
 
-#### 核心原则
+原则就几条：
 
 | 原则 | 说明 |
 |------|------|
-| **I/O 场景用异步** | 数据库查询、HTTP 调用、文件读写 → 使用 `async/await` |
-| **CPU 场景用同步** | 纯计算操作 → 使用同步方法 |
-| **避免阻塞** | ❌ 不要用 `.Result`、`.Wait()`、`Task.Run()` 包装 I/O |
-| **传递取消令牌** | 将 `CancellationToken` 传递给所有可取消的操作 |
+| I/O 场景用异步 | 数据库查询、HTTP 调用、文件读写 → 使用 `async/await` |
+| CPU 场景用同步 | 纯计算操作 → 使用同步方法 |
+| 避免阻塞 | 不要用 `.Result`、`.Wait()`、`Task.Run()` 包装 I/O |
+| 传递取消令牌 | 将 `CancellationToken` 传递给所有可取消的操作 |
 
-#### 常见反模式
+两个常见反模式别踩：
 
 ```csharp
-// ❌ 反模式：同步阻塞异步方法
+// 反模式：同步阻塞异步方法
 [HttpGet]
 public IActionResult Get()
 {
@@ -695,7 +620,7 @@ public IActionResult Get()
     return Ok(data);
 }
 
-// ❌ 反模式：异步无 I/O（无意义）
+// 反模式：异步无 I/O（无意义）
 [HttpGet]
 public async Task<IActionResult> Get()
 {
@@ -706,11 +631,9 @@ public async Task<IActionResult> Get()
 
 ---
 
-### CORS（跨域资源共享）
+## CORS
 
-CORS 是浏览器安全策略的一部分，允许服务器声明哪些来源可以访问其资源。
-
-#### 配置示例
+CORS 是浏览器的安全策略，服务器声明哪些来源能访问自己：
 
 ```csharp
 // 1. 注册 CORS 服务
@@ -727,26 +650,15 @@ services.AddCors(options =>
 app.UseCors("AllowFrontend");
 ```
 
-#### 安全注意事项
-
-| 原则 | 说明 |
-|------|------|
-| **最小授权** | 只开放必要的域名、方法和头信息 |
-| **禁止危险组合** | ❌ **不能**同时使用 `.AllowAnyOrigin()` 和 `.AllowCredentials()`（会运行时错误） |
-| **环境区分** | 开发用宽松策略，生产用严格策略 |
+安全上记住几条：只开放必要的域名、方法和头；`.AllowAnyOrigin()` 和 `.AllowCredentials()` 不能同时用，运行时会报错；开发用宽松策略，生产用严格策略。
 
 ---
 
-### 限流（Rate Limiting）
+## 限流
 
-#### .NET 8 之前的方案
+.NET 8 之前 ASP.NET Core 没有内置限流，一般用 AspNetCoreRateLimit 这种第三方库，或者在 YARP、Azure API Management 网关层做。
 
-ASP.NET Core 无内置限流，常用第三方库：
-
-- **AspNetCoreRateLimit**：功能完善，支持 IP、ClientId 等策略
-- **YARP** / **Azure API Management**：网关层实现
-
-#### .NET 8+ 内置方案
+.NET 8 开始内置了：
 
 ```csharp
 // 配置限流
@@ -772,7 +684,7 @@ services.AddRateLimiter(options =>
 app.UseRateLimiter();
 ```
 
-**限流策略类型**：
+四种策略：
 
 | 策略 | 说明 | 适用场景 |
 |------|------|----------|
@@ -783,11 +695,9 @@ app.UseRateLimiter();
 
 ---
 
-## 第六部分：API 文档与测试篇
+## Swagger 文档
 
-### Swagger / OpenAPI
-
-使用 **Swashbuckle.AspNetCore** 或 **NSwag** 自动生成 OpenAPI 文档。
+用 Swashbuckle.AspNetCore 或 NSwag 自动生成 OpenAPI 文档：
 
 ```csharp
 // 1. 安装：dotnet add package Swashbuckle.AspNetCore
@@ -824,11 +734,9 @@ app.UseSwaggerUI(c =>
 
 ---
 
-### Web API 测试
+## 怎么测
 
-#### 单元测试
-
-验证控制器逻辑，依赖项通过 Mock 替代。
+单元测试验证控制器逻辑，依赖用 Mock 替代：
 
 ```csharp
 [Fact]
@@ -850,9 +758,7 @@ public void Get_ValidId_ReturnsOk()
 }
 ```
 
-#### 集成测试
-
-使用 `WebApplicationFactory` 验证端到端行为。
+集成测试用 `WebApplicationFactory` 验证端到端行为：
 
 ```csharp
 public class ProductsApiTests : IClassFixture<WebApplicationFactory<Program>>
@@ -875,30 +781,26 @@ public class ProductsApiTests : IClassFixture<WebApplicationFactory<Program>>
 }
 ```
 
-#### 测试最佳实践
-
 | 测试类型 | 目标 | 工具 | 特点 |
 |---------|------|------|------|
-| **单元测试** | 验证业务逻辑 | xUnit + Moq | 快、隔离、无外部依赖 |
-| **集成测试** | 验证整体流程 | WebApplicationFactory | 接近真实环境，内存运行 |
-| **端到端测试** | 验证完整系统 | Testcontainers + 真实数据库 | 最全面，耗时最长 |
+| 单元测试 | 验证业务逻辑 | xUnit + Moq | 快、隔离、无外部依赖 |
+| 集成测试 | 验证整体流程 | WebApplicationFactory | 接近真实环境，内存运行 |
+| 端到端测试 | 验证完整系统 | Testcontainers + 真实数据库 | 最全面，耗时最长 |
 
-**命名约定**：`{MethodName}_{Scenario}_{ExpectedResult}`，如 `GetUser_InvalidId_ReturnsNotFound`
+命名一般用 `{MethodName}_{Scenario}_{ExpectedResult}`，比如 `GetUser_InvalidId_ReturnsNotFound`。
 
 ---
 
-## 第七部分：安全篇
+## 认证与授权
 
-### API 认证与授权
-
-#### 核心概念
+先分清两个词：认证（你是谁）和授权（你能干什么）。
 
 | 术语 | 含义 | 关键问题 |
 |------|------|----------|
-| **Authentication（认证）** | 验证“你是谁” | 提供凭证（用户名/密码、令牌、证书） |
-| **Authorization（授权）** | 决定“你能做什么” | 基于身份或角色的访问控制 |
+| Authentication（认证） | 验证"你是谁" | 提供凭证（用户名/密码、令牌、证书） |
+| Authorization（授权） | 决定"你能做什么" | 基于身份或角色的访问控制 |
 
-#### JWT Bearer 配置
+JWT Bearer 的配置：
 
 ```csharp
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -921,7 +823,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 ```
 
-#### 端点保护
+端点上挂特性：
 
 ```csharp
 // 要求登录
@@ -937,28 +839,28 @@ public IActionResult AdminPanel() { ... }
 public IActionResult GetData() { ... }
 ```
 
-#### OAuth2 / OIDC 支持
+OAuth2/OIDC 的主流玩法：
 
 | 授权方式 | 适用场景 | 说明 |
 |---------|---------|------|
-| **授权码流 + PKCE** | SPA / 移动应用 | 最安全，推荐 |
-| **Client Credentials** | 服务间调用 | 适用于后台 API 通信 |
-| **隐式流** | 传统 SPA | 已被授权码流替代 |
+| 授权码流 + PKCE | SPA / 移动应用 | 最安全，推荐 |
+| Client Credentials | 服务间调用 | 适用于后台 API 通信 |
+| 隐式流 | 传统 SPA | 已被授权码流替代 |
 
-**常见身份提供方**：IdentityServer4/Duende、Azure AD（Entra ID）、Auth0、Okta
+常见身份提供方：IdentityServer4/Duende、Azure AD（Entra ID）、Auth0、Okta。
 
 ---
 
-### API 安全最佳实践
+## 安全检查清单
 
-#### HTTPS 强制 + HSTS
+生产环境强制 HTTPS + HSTS：
 
 ```csharp
 app.UseHttpsRedirection();
 app.UseHsts();  // 仅生产环境启用
 ```
 
-#### CORS 最小授权原则
+CORS 按最小授权配：
 
 ```csharp
 services.AddCors(o => o.AddPolicy("api", b =>
@@ -968,17 +870,14 @@ services.AddCors(o => o.AddPolicy("api", b =>
      .AllowCredentials()));  // 不能和 AllowAnyOrigin 同时使用
 ```
 
-#### CSRF（跨站请求伪造）
-
-- **JWT/Bearer 认证**：一般**不需要** CSRF 防护（令牌存储在 Header 中，不受 Cookie 自动发送影响）
-- **Cookie 认证**：需要启用 CSRF 防护
+CSRF 这块：JWT/Bearer 认证一般不用（令牌放在 Header，不受 Cookie 自动发送影响）；Cookie 认证要开：
 
 ```csharp
 [ValidateAntiForgeryToken]  // 用于 Cookie 认证的 Action
 public IActionResult Submit() { ... }
 ```
 
-#### 安全配置检查清单
+整体过一遍：
 
 | 项目 | 建议 |
 |------|------|
@@ -991,11 +890,9 @@ public IActionResult Submit() { ... }
 
 ---
 
-## 第八部分：数据映射与版本管理篇
+## DTO 和对象映射
 
-### DTO 与对象映射（AutoMapper）
-
-#### 为什么使用 DTO
+为什么要 DTO？直接把数据库实体吐出去会有一堆问题：
 
 | 问题 | DTO 的解决方案 |
 |------|---------------|
@@ -1004,7 +901,7 @@ public IActionResult Submit() { ... }
 | API 变更影响大 | 实体变更不影响 API 合约 |
 | 循环引用 | 扁平化结构，避免循环引用问题 |
 
-#### AutoMapper 使用示例
+AutoMapper 的用法：
 
 ```csharp
 // 1. 配置映射（通常在 Profile 中）
@@ -1036,7 +933,7 @@ public class ProductsController : ControllerBase
 }
 ```
 
-#### 替代方案
+替代方案：
 
 | 方案 | 适用场景 | 说明 |
 |------|---------|------|
@@ -1047,9 +944,7 @@ public class ProductsController : ControllerBase
 
 ---
 
-### 版本管理陷阱与兼容性
-
-#### 主要陷阱
+## 版本兼容的坑
 
 | 陷阱 | 后果 | 解决方案 |
 |------|------|----------|
@@ -1057,8 +952,6 @@ public class ProductsController : ControllerBase
 | 立即下线旧版本 | 客户端无法升级 | 提供过渡期，标记弃用 |
 | 文档未更新 | 客户端使用错误 | 同步更新 Swagger/OpenAPI |
 | 客户端未升级 | 调用失败 | 提供迁移指南和版本通知 |
-
-#### 版本兼容性原则
 
 ```csharp
 // 标记弃用
@@ -1070,22 +963,15 @@ public class ProductsController : ControllerBase
 }
 ```
 
-**最佳实践**：
-
-1. **避免破坏性变更**：不要修改已有字段的名称、类型或语义
-2. **合约变更需新版本**：新增版本，保持旧版本可用
-3. **提供过渡期**：旧版本标记弃用，给出下线时间
-4. **同步更新文档和客户端**：Swagger 文档与版本保持一致
+记住四条：不改已有字段的名称、类型或语义；合约变更开新版本；旧版本标记弃用并给出下线时间；Swagger 文档跟版本同步更新。
 
 ---
 
-## 第九部分：并发处理篇
+## 乐观并发控制
 
-### 乐观并发控制
+乐观并发的思路是：假设冲突少，用版本号或时间戳检测数据有没有被别人改过。
 
-乐观并发控制**假设并发冲突较少**，通过版本号或时间戳检测数据是否被其他请求修改。
-
-#### EF Core + RowVersion
+EF Core + RowVersion：
 
 ```csharp
 public class Product
@@ -1116,7 +1002,7 @@ catch (DbUpdateConcurrencyException ex)
 }
 ```
 
-#### Web API + ETag
+Web API 层用 ETag 配合：
 
 ```csharp
 [HttpGet("{id}")]
@@ -1144,7 +1030,7 @@ public IActionResult Update(int id, [FromBody] Product input)
 }
 ```
 
-#### 并发处理状态码
+并发冲突相关的状态码：
 
 | 状态码 | 场景 |
 |--------|------|
@@ -1154,9 +1040,9 @@ public IActionResult Update(int id, [FromBody] Product input)
 
 ---
 
-## 第十部分：面试避坑清单
+## 容易踩的坑
 
-| 序号 | ❌ 常见错误 | ✅ 正确理解 |
+| 序号 | 常见错误 | 正确理解 |
 |------|-----------|-----------|
 | 1 | 认为 REST 是协议 | REST 是一种架构风格，不是协议 |
 | 2 | `GET` 请求修改数据 | GET 应只读，不应产生副作用 |
@@ -1173,10 +1059,4 @@ public IActionResult Update(int id, [FromBody] Product input)
 
 ## 小结
 
-ASP.NET Core Web API 是现代 .NET 开发的核心技能之一。掌握 REST 设计原则、`[ApiController]` 特性、路由、版本管理、安全策略以及并发处理，是构建高质量 API 的关键。
-
-回顾全文，记住三个核心原则：
-
-1. **资源导向**：使用名词 URI + HTTP 方法表达操作意图
-2. **状态码语义化**：用合适的 HTTP 状态码准确表达响应结果
-3. **安全与性能并重**：合理使用 CORS、限流、缓存和并发控制
+Web API 这摊事，说到底就是三条：URI 用名词、HTTP 方法表达操作意图；状态码别偷懒全返 200；安全和性能一起抓（CORS 收紧、限流放好、并发控制做上）。剩下的 `[ApiController]` 和异步写法都是肌肉记忆，写多了自然就对了。

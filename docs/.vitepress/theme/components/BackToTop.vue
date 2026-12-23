@@ -7,19 +7,23 @@ const showBackTop = ref(false)
 const showBackBottom = ref(false)
 
 // 滚动容器：桌面端是 .Layout（自滚），移动端是 window
-let scrollContainer: Window | HTMLElement = window
+// 注意：SSR 时不能直接引用 window，延迟到 onMounted 里初始化
+let scrollContainer: Window | HTMLElement | null = null
 
 function getScrollTop(): number {
+  if (!scrollContainer) return 0
   if (scrollContainer === window) return window.scrollY
   return (scrollContainer as HTMLElement).scrollTop
 }
 
 function getScrollHeight(): number {
+  if (!scrollContainer) return 0
   if (scrollContainer === window) return document.documentElement.scrollHeight
   return (scrollContainer as HTMLElement).scrollHeight
 }
 
 function getClientHeight(): number {
+  if (!scrollContainer) return 0
   if (scrollContainer === window) return window.innerHeight
   return (scrollContainer as HTMLElement).clientHeight
 }
@@ -35,6 +39,7 @@ function onScroll() {
 }
 
 function scrollToTop() {
+  if (!scrollContainer) return
   if (scrollContainer === window) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } else {
@@ -43,6 +48,7 @@ function scrollToTop() {
 }
 
 function scrollToBottom() {
+  if (!scrollContainer) return
   const bottom = getScrollHeight()
   if (scrollContainer === window) {
     window.scrollTo({ top: bottom, behavior: 'smooth' })
@@ -62,11 +68,13 @@ function findScrollContainer() {
 
 onMounted(() => {
   findScrollContainer()
+  if (!scrollContainer) return
   scrollContainer.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
 })
 
 onUnmounted(() => {
+  if (!scrollContainer) return
   scrollContainer.removeEventListener('scroll', onScroll)
 })
 </script>

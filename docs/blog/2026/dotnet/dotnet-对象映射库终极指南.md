@@ -14,7 +14,7 @@ tags:
 
 # .NET Core 对象映射库选型指南
 
-在 .NET Core 开发中，对象映射（Object Mapping）是连接分层架构（DTO、ViewModel、Entity）的“刚需”胶水层。手动逐属性赋值不仅枯燥，且极易因字段变更引发运行时异常。本文将系统梳理 .NET 生态中**全部 8 款**主流对象映射库，并结合 2026 年最新的生态变化（商业化、NativeAOT）给出终极选型建议。
+在 .NET Core 开发中，对象映射（Object Mapping）是连接分层架构（DTO、ViewModel、Entity）的“刚需”胶水层。手动逐属性赋值不仅枯燥，且极易因字段变更引发运行时异常。这篇把 .NET 里主流的 8 款对象映射库捋一遍，顺便结合 2026 年最新的生态变化（商业化、NativeAOT）给出选型建议。
 
 ---
 

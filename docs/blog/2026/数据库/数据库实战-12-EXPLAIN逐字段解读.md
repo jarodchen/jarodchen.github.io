@@ -1,12 +1,12 @@
 ---
 banner: /images/banner-database.webp
 title: EXPLAIN 逐字段解读
-description: EXPLAIN 输出的 12 个字段每个都代表什么？type 从 system 到 ALL 怎么排序？Extra 里的 Using filesort / Using temporary / Using index 是什么意思？这篇把 EXPLAIN 输出表彻底读透。
-date: 2027-01-19T09:00:00
+description: EXPLAIN 输出的 12 个字段每个都代表什么？type 从 system 到 ALL 怎么排序？Extra 里的 Using filesort / Using temporary / Using index 是什么意思？
+date: 2026-12-25T09:00:00
 pub-blog: true
 status: published
-created: 2027-01-19T09:00:00
-modified: 2027-01-19T09:00:00
+created: 2026-12-25T09:00:00
+modified: 2026-12-25T09:00:00
 category: 数据库
 tags:
   - 深度解析
@@ -15,21 +15,11 @@ tags:
   - 查询优化
 ---
 
-> 📖 **本篇范围**：先讲**通用概念**（所有数据库共通），再讲 **MySQL InnoDB** 实现细节。通用部分不用标，进入 InnoDB 特有的实现章节时会用 🔧 标注，其他数据库（PG/Oracle/SQL Server）实现不同但原理相通。
-
-> 本篇几乎全是 MySQL / InnoDB 特有实现：`EXPLAIN` 命令本身 MySQL 特有（PG 用 `EXPLAIN ANALYZE`，Oracle 用 `EXPLAIN PLAN`），`type` 列、`key`、`Extra` 等字段的含义也对应 MySQL 优化器。
-
 # EXPLAIN 逐字段解读
 
-> 这篇把 EXPLAIN 的输出表从左到右每个字段都讲一遍。很多人只会看 type 和 Extra 里有没有 ALL，但剩下 10 个字段同样藏着信息 —— 什么时候用了索引、用的哪个索引、估算会扫多少行、有没有临时表、有没有 filesort。读完这篇，你拿到 EXPLAIN 输出一眼就能判断查询问题在哪。
+我以前看 EXPLAIN 输出，只会扫一眼 `type` 有没有 `ALL`、`Extra` 里有没有 `Using filesort`。后来才发现，剩下 10 个字段同样藏着信息——用了哪个索引、估算扫多少行、有没有临时表。
 
----
-
-## 一句话先说透
-
-> **EXPLAIN = MySQL 优化器对你的 SQL 做了静态分析，告诉你它打算怎么执行。** 它不会真的执行 SQL（用 `EXPLAIN ANALYZE` 才会真跑并对比实际时间），所以 `rows` 字段是**估算值**，不是精确值。
-
----
+**EXPLAIN = MySQL 优化器对你的 SQL 做了静态分析，告诉你它打算怎么执行。** 它不会真的执行 SQL（用 `EXPLAIN ANALYZE` 才会真跑并对比实际时间），所以 `rows` 字段是**估算值**，不是精确值。
 
 ## 怎么用
 
@@ -72,7 +62,7 @@ LIMIT 10;
 +----+-------------+-------+--------+-------------------+---------+---------+----------------------+------+----------+------------------------------------+
 ```
 
-### 1. id
+### id
 
 查询块标识。**每个 SELECT 一个 id**，id 从 1 开始递增。
 
@@ -92,7 +82,7 @@ WHERE id IN (SELECT user_id FROM orders WHERE status = 'pending');
 +----+------------------+
 ```
 
-### 2. select_type
+### select_type
 
 查询类型。
 
@@ -107,13 +97,13 @@ WHERE id IN (SELECT user_id FROM orders WHERE status = 'pending');
 | **UNION RESULT** | UNION 结果集合并 |
 | **MATERIALIZED** | 物化子查询（MySQL 8.0 优化器可能把子查询转成临时表再 JOIN） |
 
-### 3. table
+### table
 
 这一行的查询涉及**哪张表**。JOIN 时会有多行，每行对应一张表。
 
 **顺序很重要** —— 优化器决定先查哪张后查哪张。上例里先查 t2（users），再查 t1（orders）。
 
-### 4. type ← **最关键的字段**
+### type ← 最关键的字段
 
 **优化器用什么方式访问这张表的数据**。从好到坏排序：
 
@@ -132,7 +122,7 @@ WHERE id IN (SELECT user_id FROM orders WHERE status = 'pending');
 
 **判断标准**：至少要 ref 或 range，低于 ref（index、ALL）就要审视。
 
-### 5. possible_keys
+### possible_keys
 
 **可能用到的索引**（优化器分析出来的候选）。NULL = 没有任何可用索引。
 
@@ -142,7 +132,7 @@ possible_keys: PRIMARY,idx_name,idx_email
 
 列出了所有可能的候选，但不代表最终会用。最终用哪个看 key 字段。
 
-### 6. key ← **实际用了哪个索引**
+### key ← 实际用了哪个索引
 
 最终选中的索引名。NULL = 没用到任何索引（type 会是 ALL）。
 
@@ -150,7 +140,7 @@ possible_keys: PRIMARY,idx_name,idx_email
 key: idx_name    ← 实际用了 idx_name
 ```
 
-### 7. key_len
+### key_len
 
 **实际使用的索引长度（字节）**。可以用来判断联合索引用了多少列。
 
@@ -164,7 +154,7 @@ key: idx_name    ← 实际用了 idx_name
 
 **注意 utf8mb4 = 4B/char，utf8mb3 = 3B/char，latin1 = 1B/char**。计算 key_len 时要考虑字符集。
 
-### 8. ref
+### ref
 
 **索引的比较条件**。就是索引列和什么做比较。
 
@@ -179,7 +169,7 @@ ref: t2.id,const
 -- 联合索引 (user_id, status) 分别和 t2.id（JOIN）及 'pending'（常量）比较
 ```
 
-### 9. rows ← **估算会扫描多少行**
+### rows ← 估算会扫描多少行
 
 优化器估算**要扫描多少行才能找到目标行**。注意是估算，不是精确值。
 
@@ -190,7 +180,7 @@ ref: t2.id,const
 | 几万 / 几十万 | 警惕！可能要调索引 |
 | 表总行数 | ALL（全表扫描） |
 
-### 10. filtered
+### filtered
 
 **估算过滤比例（%）**。`rows * filtered / 100` = 这张表贡献给上一张表的行数（JOIN 的中间结果集大小）。
 
@@ -199,19 +189,19 @@ rows: 1000, filtered: 50.00
 → 1000 * 50% = 500 行传给 JOIN 的下一张表
 ```
 
-### 11. Extra ← **第二关键的字段**
+### Extra ← 第二关键的字段
 
 **额外信息**。最容易出问题的字段，值非常多。挑常见的讲：
 
 | Extra 值 | 含义 | 要不要警惕 |
 |----------|------|----------|
-| **Using index** | 覆盖索引，不用回表 | ✅ 好 |
-| **Using index condition** | 索引下推（ICP），部分条件在索引层过滤 | ✅ 好 |
-| **Using where** | 回表后逐行检查 WHERE | ⚠️ 看 rows 大不大 |
-| **Using filesort** | 需要额外排序（没走索引顺序） | ⚠️ 要警惕 |
-| **Using temporary** | 需要临时表（GROUP BY / ORDER BY 多列） | ⚠️ 要警惕 |
-| **Using index for group-by** | GROUP BY 用索引完成（不用临时表） | ✅ 好 |
-| **Using intersect / union / sort_union** | 索引合并 | ⚠️ 看是否比单索引好 |
+| **Using index** | 覆盖索引，不用回表 | 好 |
+| **Using index condition** | 索引下推（ICP），部分条件在索引层过滤 | 好 |
+| **Using where** | 回表后逐行检查 WHERE | 看 rows 大不大 |
+| **Using filesort** | 需要额外排序（没走索引顺序） | 要警惕 |
+| **Using temporary** | 需要临时表（GROUP BY / ORDER BY 多列） | 要警惕 |
+| **Using index for group-by** | GROUP BY 用索引完成（不用临时表） | 好 |
+| **Using intersect / union / sort_union** | 索引合并 | 看是否比单索引好 |
 | **Using time** | 用到了时间列的范围优化 | 正常 |
 | NULL | 啥都没额外做 | 正常（通常 type 好时） |
 
@@ -222,11 +212,11 @@ rows: 1000, filtered: 50.00
 ### Using filesort
 
 ```sql
--- ❌ 没走索引排序
+-- 没走索引排序
 SELECT * FROM users WHERE name = 'Tom' ORDER BY age DESC;
 -- Extra: Using filesort
 
--- ✅ 让索引覆盖 WHERE + ORDER BY
+-- 让索引覆盖 WHERE + ORDER BY
 CREATE INDEX idx_name_age ON users(name, age);
 SELECT * FROM users WHERE name = 'Tom' ORDER BY age DESC;
 -- Extra: NULL（索引本身就是 age 有序的）
@@ -237,12 +227,12 @@ SELECT * FROM users WHERE name = 'Tom' ORDER BY age DESC;
 ### Using temporary
 
 ```sql
--- ❌ 需要临时表
+-- 需要临时表
 SELECT user_id, COUNT(*) FROM orders
 GROUP BY user_id, status, created_at;
 -- Extra: Using temporary
 
--- ✅ 让索引覆盖 GROUP BY
+-- 让索引覆盖 GROUP BY
 CREATE INDEX idx_user_status_created ON orders(user_id, status, created_at);
 SELECT user_id, status, created_at, COUNT(*) FROM orders
 GROUP BY user_id, status, created_at;
@@ -271,10 +261,6 @@ EXPLAIN ANALYZE SELECT * FROM users WHERE name = 'Tom';
 
 `cost=0.35 rows=1` 是优化器估算，`actual time=0.05 rows=1 loops=1` 是实际。**估算和实际差很多时**，说明统计信息不准（`ANALYZE TABLE` 刷新）或成本模型需要调。
 
----
-
-## 一张表总结：EXPLAIN 快速诊断
-
 | 看哪个 | 值是什么 | 诊断 |
 |--------|---------|------|
 | type | ALL | 紧急！全表扫描 |
@@ -285,13 +271,3 @@ EXPLAIN ANALYZE SELECT * FROM users WHERE name = 'Tom';
 | Extra | Using temporary | GROUP BY 没走索引 |
 | Extra | Using index | 完美覆盖 |
 | rows | > 10000 | 可能索引区分度不够 |
-
----
-
-## 下一篇
-
-EXPLAIN 看懂了，现在讲**优化器** —— 它是怎么决定"用哪个索引"、"先 JOIN 哪张表"的？成本模型是什么？基数估计不准会怎样？
-
----
-
-**系列导航**：[数据库实战系列 · 目录](./目录.md) | 上一篇：[11 · 死锁](./数据库实战-11-死锁.md) | 下一篇：[13 · SQL 执行计划 & 成本优化器](./数据库实战-13-SQL执行计划与优化器.md)

@@ -2,11 +2,11 @@
 banner: /images/banner-database.webp
 title: 隔离级别 & MVCC 全景图
 description: Read Uncommitted → Read Committed → Repeatable Read → Serializable，四个隔离级别到底差在哪？脏读、不可重复读、幻读怎么产生的？MVCC 怎么用 undo log 版本链 + Read View 保证 RC 和 RR 的读一致性？
-date: 2027-01-18T10:00:00
+date: 2026-12-21T09:00:00
 pub-blog: true
 status: published
-created: 2027-01-18T10:00:00
-modified: 2027-01-18T10:00:00
+created: 2026-12-21T09:00:00
+modified: 2026-12-21T09:00:00
 category: 数据库
 tags:
   - 深度解析
@@ -15,32 +15,26 @@ tags:
   - 原理
 ---
 
-> 📖 **本篇范围**：先讲**通用概念**（所有数据库共通），再讲 **MySQL InnoDB** 实现细节。通用部分不用标，进入 InnoDB 特有的实现章节时会用 🔧 标注，其他数据库（PG/Oracle/SQL Server）实现不同但原理相通。
-
 # 隔离级别 & MVCC 全景图
 
-> 四个隔离级别你可能背过：RU → RC → RR → Serializable。但大部分人背完就懵：幻读和不可重复读到底差在哪？RC 和 RR 引擎层怎么实现的？MVCC 那个 undo log 版本链 + Read View 到底怎么玩？这篇把四个隔离级别按"能看见什么脏东西"来排，再把 MVCC 的引擎层实现讲透。
+上一篇讲了 ACID，其中 I（隔离性）由锁 + MVCC 保证。
 
----
+我以前背四个隔离级别 RU → RC → RR → Serializable 时，总搞不清幻读和不可重复读到底差在哪。后来才发现，关键不是背名字，是搞懂"能看见什么脏东西"——以及引擎层怎么用 undo log 版本链 + Read View 把那些脏东西挡掉。
 
-## 一句话先说透
-
-> **隔离级别越高，并发度越低，代价越大。** InnoDB 默认用 Repeatable Read —— 兼顾隔离性和性能。
+隔离级别越高，并发度越低，代价越大。InnoDB 默认用 Repeatable Read，兼顾隔离性和性能。
 
 四种隔离级别按能看到的脏东西排列：
 
 | 隔离级别 | 脏读 | 不可重复读 | 幻读 | InnoDB 实现 |
 |---------|------|----------|------|------------|
-| Read Uncommitted | ✅ 能看到 | ✅ 有 | ✅ 有 | 极少用 |
-| **Read Committed** | ❌ | ✅ 有 | ✅ 有 | MVCC（每次 SELECT 生成新 Read View） |
-| **Repeatable Read**（默认） | ❌ | ❌ | **大部分没有** | MVCC（事务第一次 SELECT 固定 Read View）+ 间隙锁补漏 |
-| Serializable | ❌ | ❌ | ❌ | 所有 SELECT 升级为共享锁，等同串行 |
+| Read Uncommitted | 能看到 | 有 | 有 | 极少用 |
+| **Read Committed** | 无 | 有 | 有 | MVCC（每次 SELECT 生成新 Read View） |
+| **Repeatable Read**（默认） | 无 | 无 | **大部分没有** | MVCC（事务第一次 SELECT 固定 Read View）+ 间隙锁补漏 |
+| Serializable | 无 | 无 | 无 | 所有 SELECT 升级为共享锁，等同串行 |
 
----
+## 三个"读的问题"
 
-## 先搞懂三个"读的问题"
-
-### 脏读（Dirty Read）
+### 脏读
 
 事务 A 改了数据但还没 commit，事务 B 读到了这个未提交的值。如果 A 后来 rollback 了，B 读到的值就是脏的。
 
@@ -58,7 +52,7 @@ T5                                     SELECT balance
                                        → 读到 1000
 ```
 
-### 不可重复读（Non-Repeatable Read）
+### 不可重复读
 
 事务 B 两次 SELECT 同一行数据，中间事务 A 改了并提交。B 两次读到的值不一样。
 
@@ -73,7 +67,7 @@ T4                                     SELECT balance → 900 ← 变了！
 T5                                     COMMIT
 ```
 
-### 幻读（Phantom Read）
+### 幻读
 
 事务 B 两次执行**同样条件的范围查询**，中间事务 A 插入/删除了满足条件的行。B 两次查到的行数不一样（多了/少了一行）。
 
@@ -149,11 +143,7 @@ SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
 ## MVCC：引擎层怎么做到 RC 和 RR 的读一致性
 
-> 🔧 **以下为 InnoDB 特有实现**，其他数据库行为不同。
-
-### 一句话先说透
-
-> **MVCC = Multi-Version Concurrency Control**（多版本并发控制，通用概念）。核心思路：每行数据不止一个版本，undo log 里记录了所有历史版本。SELECT 时不是去读最新值，而是根据 Read View 去 undo log 里找"我应该看到的那个版本"。InnoDB 用 undo log 版本链 + trx_id + read_view 实现（PG 用 Snapshot + xmin/xmax，Oracle 用 undo segment + SCN）
+**MVCC = Multi-Version Concurrency Control**（多版本并发控制，通用概念）。核心思路：每行数据不止一个版本，undo log 里记录了所有历史版本。SELECT 时不是去读最新值，而是根据 Read View 去 undo log 里找"我应该看到的那个版本"。InnoDB 用 undo log 版本链 + trx_id + read_view 实现（PG 用 Snapshot + xmin/xmax，Oracle 用 undo segment + SCN）。
 
 ### 每行数据有两列隐藏字段
 
@@ -198,10 +188,10 @@ Read View {
 
 | DB_TRX_ID 位置 | 可见？ |
 |---------------|--------|
-| `< min_trx_id` | ✅ 可见（在所有活跃事务之前提交了） |
-| `> max_trx_id` | ❌ 不可见（Read View 创建时还没开始的事务，晚于当前） |
-| `在 m_ids 里` | ❌ 不可见（活跃事务，还没提交） |
-| `不在 m_ids 里` | ✅ 可见（虽然在 min~max 之间但已经提交了） |
+| `< min_trx_id` | 可见（在所有活跃事务之前提交了） |
+| `> max_trx_id` | 不可见（Read View 创建时还没开始的事务，晚于当前） |
+| `在 m_ids 里` | 不可见（活跃事务，还没提交） |
+| `不在 m_ids 里` | 可见（虽然在 min~max 之间但已经提交了） |
 
 ### RC vs RR 的核心区别：Read View 什么时候生成
 
@@ -229,16 +219,16 @@ RR（Repeatable Read）：
   creator = 200
 
 查到行：DB_TRX_ID = 150
-  150 < min(201) → ✅ 可见 → 读到旧值 name='Tom'
+  150 < min(201) → 可见 → 读到旧值 name='Tom'
 
 其他事务 T201 改了 name='Jerry' 并 COMMIT
   → 该行 DB_TRX_ID 变成 201
 
 事务 T0 第二次 SELECT（复用同一个 Read View）：
   查到行：DB_TRX_ID = 201
-  201 在 m_ids 里（201, 203）→ ❌ 不可见！
+  201 在 m_ids 里（201, 203）→ 不可见！
   → 沿着 ROLL_PTR 找 undo log 旧版本
-  → undo log 里 DB_TRX_ID = 150 → 150 < min → ✅ 可见
+  → undo log 里 DB_TRX_ID = 150 → 150 < min → 可见
   → 读到 name='Tom'（和第一次一样！）
 
 这就是 Repeatable Read：两次 SELECT 结果一致。
@@ -281,23 +271,9 @@ MVCC（快照读）能防幻读 —— 因为 Read View 是固定的，新插入
 
 InnoDB 在 RR 级别下用**Next-Key Lock（间隙锁 + 记录锁）** 来防幻读 —— 这个下一篇锁机制讲。
 
----
-
-## 一张表总结
-
 | 隔离级别 | 脏读 | 不可重复读 | 幻读 | 引擎实现 |
 |---------|------|----------|------|---------|
-| RU | ✅ | ✅ | ✅ | —— |
-| **RC** | ❌ | ✅ | ✅ | MVCC（每次 SELECT 新 Read View） |
-| **RR**（默认） | ❌ | ❌ | 快照读 ✅ 防 / 当前读 ❌ 靠间隙锁补 | MVCC（第一次 SELECT 固定 Read View） |
-| Serializable | ❌ | ❌ | ❌ | 所有 SELECT 升级为共享锁 |
-
----
-
-## 下一篇
-
-这篇搞懂了隔离级别和 MVCC。但 MVCC 只解决了**读隔离**。**写隔离**怎么办？两个事务同时写同一行数据 —— 谁先写、谁等谁？锁！下一篇讲锁机制：表锁、行锁、间隙锁、Next-Key Lock，以及为什么 RR 级别还需要间隙锁。
-
----
-
-**系列导航**：[数据库实战系列 · 目录](./目录.md) | 上一篇：[07 · 事务的 ACID](./数据库实战-07-事务的ACID.md) | 下一篇：[09 · 快照读 vs 当前读：为什么 RR 级别还会幻读](./数据库实战-09-快照读-vs-当前读.md)
+| RU | 能看到 | 有 | 有 | —— |
+| **RC** | 无 | 有 | 有 | MVCC（每次 SELECT 新 Read View） |
+| **RR**（默认） | 无 | 无 | 快照读能防 / 当前读靠间隙锁补 | MVCC（第一次 SELECT 固定 Read View） |
+| Serializable | 无 | 无 | 无 | 所有 SELECT 升级为共享锁 |

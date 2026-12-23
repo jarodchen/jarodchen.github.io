@@ -14,7 +14,7 @@ tags:
 
 # Minimal API 认证授权最佳实践
 
-在 ASP.NET Core 7+ 中，Minimal API 成为了构建轻量级 HTTP API 的首选方式。本文将介绍如何在 Minimal API 中实现安全、高效的认证授权机制。
+在 ASP.NET Core 7+ 中，Minimal API 成为了构建轻量级 HTTP API 的首选方式。Minimal API 做认证授权跟 Controller 不一样，这篇捋一遍。
 
 ## 为什么选择中间件而非 Filter？
 

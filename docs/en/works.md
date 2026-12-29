@@ -16,8 +16,8 @@ const sites = [
     desc: 'A RuoYi-inspired, Vue 3 + Vite admin dashboard skeleton ready to use out of the box. It began as a RuoYi rewrite for learning and is now close to production-ready — the foundation for everything else in this works line.',
     tags: ['Vue 3', 'Vite', 'Element Plus', 'ECharts', 'Pinia'],
     links: [
-      { text: 'Live Preview', href: 'https://jarodchen.github.io/jarod-site/' },
-      { text: 'GitHub Repo', href: 'https://github.com/jarodchen/jarod-site' }
+      { text: 'Preview', href: 'https://jarodchen.github.io/jarod-site/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/jarod-site' }
     ]
   }
 ]
@@ -29,8 +29,8 @@ const products = [
     desc: 'A browser-based AI visual monitoring frontend. Open the camera, draw a region of interest, set detection conditions — frames are sent to a vision model at intervals, alarming when thresholds are exceeded, with evidence capture and notifications. Up to 4 camera feeds at once; alarm frames stored in IndexedDB for download and export.',
     tags: ['Vue 3', 'Vite', 'IndexedDB', 'PWA', 'MediaPipe'],
     links: [
-      { text: 'Live Preview', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
-      { text: 'GitHub Repo', href: 'https://github.com/jarodchen/vision-sentry-vender' }
+      { text: 'Preview', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-vender' }
     ]
   }
 ]
@@ -42,8 +42,8 @@ const clients = [
     desc: 'The React client for the RustFS enterprise drive. Built for enterprise file storage, sharing, and collaboration, with PWA support for desktop and mobile.',
     tags: ['React', 'TypeScript', 'Vite', 'PWA'],
     links: [
-      { text: 'Live Preview', href: 'https://jarodchen.github.io/oos-client-react' },
-      { text: 'GitHub Repo', href: 'https://github.com/jarodchen/oos-client-react' }
+      { text: 'Preview', href: 'https://jarodchen.github.io/oos-client-react' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/oos-client-react' }
     ]
   },
   {
@@ -52,8 +52,8 @@ const clients = [
     desc: 'The Vue client for the RustFS-OOS enterprise object-storage drive. Based on Ant Design Vue, with built-in theme guard and browser compatibility detection, and PWA support.',
     tags: ['Vue 3', 'Ant Design Vue', 'Vite', 'TanStack Query', 'PWA'],
     links: [
-      { text: 'Live Preview', href: 'https://jarodchen.github.io/oos-client-vue/' },
-      { text: 'GitHub Repo', href: 'https://github.com/jarodchen/oos-client-vue' }
+      { text: 'Preview', href: 'https://jarodchen.github.io/oos-client-vue/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/oos-client-vue' }
     ]
   },
   {
@@ -62,8 +62,8 @@ const clients = [
     desc: 'The Angular client for the RustFS OOS enterprise drive, focused on end-to-end encryption and real-time collaborative editing, built on Ant Design, with PWA support.',
     tags: ['Angular', 'TypeScript', 'Ant Design', 'PWA'],
     links: [
-      { text: 'Live Preview', href: 'https://jarodchen.github.io/oos-client-ng/' },
-      { text: 'GitHub Repo', href: 'https://github.com/jarodchen/oos-client-ng' }
+      { text: 'Preview', href: 'https://jarodchen.github.io/oos-client-ng/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/oos-client-ng' }
     ]
   }
 ]
@@ -143,9 +143,22 @@ The same **RustFS OOS enterprise object-storage drive** implemented separately w
 <style scoped>
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
   margin: 20px 0;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .card {
@@ -154,8 +167,9 @@ The same **RustFS OOS enterprise object-storage drive** implemented separately w
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   border-radius: 8px;
-  padding: 20px;
+  padding: 16px;
   transition: all 0.3s ease;
+  min-height: 200px;
 }
 
 .card:hover {
@@ -165,35 +179,42 @@ The same **RustFS OOS enterprise object-storage drive** implemented separately w
 }
 
 .card-icon {
-  font-size: 32px;
-  margin-bottom: 10px;
+  font-size: 28px;
+  margin-bottom: 8px;
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
   color: var(--vp-c-text-1);
+  word-break: break-all;
 }
 
 .card-desc {
   color: var(--vp-c-text-2);
-  margin: 0 0 12px 0;
-  line-height: 1.6;
-  font-size: 13px;
+  margin: 0 0 10px 0;
+  line-height: 1.5;
+  font-size: 12px;
   flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 54px;
 }
 
 .card-tags {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .tag {
-  font-size: 11px;
-  padding: 2px 8px;
+  font-size: 10px;
+  padding: 2px 6px;
   background: var(--vp-c-brand-soft);
   color: var(--vp-c-brand);
   border-radius: 3px;
@@ -207,13 +228,13 @@ The same **RustFS OOS enterprise object-storage drive** implemented separately w
 
 .card-link {
   display: inline-block;
-  padding: 6px 14px;
+  padding: 5px 12px;
   background: var(--vp-c-brand);
   color: #fff !important;
   text-decoration: none !important;
   border-radius: 4px;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12px;
   transition: all 0.2s ease;
 }
 

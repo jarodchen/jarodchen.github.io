@@ -16,8 +16,8 @@ const sites = [
     desc: '一套仿 RuoYi 的、基于 Vue 3 + Vite 开箱即用的管理后台骨架。最初是为了重写 RuoYi 而动手学习，如今已经接近可用状态，是整个作品线里其它项目的地基。',
     tags: ['Vue 3', 'Vite', 'Element Plus', 'ECharts', 'Pinia'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/jarod-site/' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/jarod-site' }
+      { text: '预览', href: 'https://jarodchen.github.io/jarod-site/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/jarod-site' }
     ]
   },
     {
@@ -26,8 +26,8 @@ const sites = [
     desc: 'jarod-site 的 Angular 实现',
     tags: ['Angular'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/admin-ng/' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/admin-ng' }
+      { text: '预览', href: 'https://jarodchen.github.io/admin-ng/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/admin-ng' }
     ]
   },
     {
@@ -36,8 +36,8 @@ const sites = [
     desc: 'jarod-site 的 React 实现',
     tags: ['React'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/admin-react/' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/admin-react' }
+      { text: '预览', href: 'https://jarodchen.github.io/admin-react/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/admin-react' }
     ]
   }
 ]
@@ -49,8 +49,8 @@ const products = [
     desc: '跑在浏览器里的 AI 视觉监控前端。开摄像头、框选关注区域、设检测条件，画面按间隔送给视觉模型判定，超过阈值就报警、留证据、推通知。支持最多 4 路机位同时值守，告警帧存进 IndexedDB 可下载打包。',
     tags: ['Vue 3', 'Vite', 'IndexedDB', 'PWA', 'MediaPipe'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/vision-sentry-vender' }
+      { text: '预览', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-vender' }
     ]
   }
 ]
@@ -62,8 +62,8 @@ const clients = [
     desc: 'RustFS 企业网盘的 React 客户端。面向企业级文件存储、分享与协作场景，支持 PWA，可安装到桌面与移动端。',
     tags: ['React', 'TypeScript', 'Vite', 'PWA'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/oos-client-react' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/oos-client-react' }
+      { text: '预览', href: 'https://jarodchen.github.io/oos-client-react' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/oos-client-react' }
     ]
   },
   {
@@ -72,8 +72,8 @@ const clients = [
     desc: 'RustFS-OOS 企业级对象存储网盘系统的 Vue 客户端。基于 Ant Design Vue 组件体系，内置主题守卫与浏览器兼容检测，支持 PWA。',
     tags: ['Vue 3', 'Ant Design Vue', 'Vite', 'TanStack Query', 'PWA'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/oos-client-vue/' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/oos-client-vue' }
+      { text: '预览', href: 'https://jarodchen.github.io/oos-client-vue/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/oos-client-vue' }
     ]
   },
   {
@@ -82,8 +82,8 @@ const clients = [
     desc: 'RustFS OOS 企业网盘的 Angular 客户端，主打端到端加密与实时协同编辑，组件层基于 Ant Design，支持 PWA。',
     tags: ['Angular', 'TypeScript', 'Ant Design', 'PWA'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/oos-client-ng/' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/oos-client-ng' }
+      { text: '预览', href: 'https://jarodchen.github.io/oos-client-ng/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/oos-client-ng' }
     ]
   }
 ]
@@ -95,8 +95,8 @@ const websites = [
     desc: '公司官网模板的 Next.js 实现，基于 App Router 与服务端渲染，适合需要动态能力与 SSR/ISR 的官网场景。',
     tags: ['Next.js', 'React', 'TypeScript'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/official-website-nextjs' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/official-website-nextjs' }
+      { text: '预览', href: 'https://jarodchen.github.io/official-website-nextjs' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/official-website-nextjs' }
     ]
   },
   {
@@ -105,8 +105,8 @@ const websites = [
     desc: '公司官网模板的 Astro 实现，默认零 JS 输出，主打极致的首屏性能与静态部署。',
     tags: ['Astro', 'TypeScript', 'SSG'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/official-website-sample' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/official-website-sample' }
+      { text: '预览', href: 'https://jarodchen.github.io/official-website-sample' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/official-website-sample' }
     ]
   },
   {
@@ -115,8 +115,8 @@ const websites = [
     desc: '公司官网模板的 Nuxt 实现，基于 Vue 3 与服务端渲染，SEO 与内容型页面开箱即用。',
     tags: ['Nuxt', 'Vue 3', 'TypeScript'],
     links: [
-      { text: '在线预览', href: 'https://jarodchen.github.io/official-website-nuxt' },
-      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/official-website-nuxt' }
+      { text: '预览', href: 'https://jarodchen.github.io/official-website-nuxt' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/official-website-nuxt' }
     ]
   }
 ]
@@ -221,9 +221,22 @@ const websites = [
 <style scoped>
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
   margin: 20px 0;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .card {
@@ -232,8 +245,9 @@ const websites = [
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   border-radius: 8px;
-  padding: 20px;
+  padding: 16px;
   transition: all 0.3s ease;
+  min-height: 200px;
 }
 
 .card:hover {
@@ -243,35 +257,42 @@ const websites = [
 }
 
 .card-icon {
-  font-size: 32px;
-  margin-bottom: 10px;
+  font-size: 28px;
+  margin-bottom: 8px;
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
   color: var(--vp-c-text-1);
+  word-break: break-all;
 }
 
 .card-desc {
   color: var(--vp-c-text-2);
-  margin: 0 0 12px 0;
-  line-height: 1.6;
-  font-size: 13px;
+  margin: 0 0 10px 0;
+  line-height: 1.5;
+  font-size: 12px;
   flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 54px;
 }
 
 .card-tags {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .tag {
-  font-size: 11px;
-  padding: 2px 8px;
+  font-size: 10px;
+  padding: 2px 6px;
   background: var(--vp-c-brand-soft);
   color: var(--vp-c-brand);
   border-radius: 3px;
@@ -285,13 +306,13 @@ const websites = [
 
 .card-link {
   display: inline-block;
-  padding: 6px 14px;
+  padding: 5px 12px;
   background: var(--vp-c-brand);
   color: #fff !important;
   text-decoration: none !important;
   border-radius: 4px;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12px;
   transition: all 0.2s ease;
 }
 

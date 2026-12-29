@@ -1,6 +1,6 @@
 ---
 title: 作品导航
-description: 已部署上线的作品集合：管理后台站点、RustFS OOS 企业网盘的多框架客户端，以及公司官网模板的 Next.js / Astro / Nuxt 实现
+description: 已部署上线的作品集合：管理后台站点、RustFS OOS 企业网盘的多框架客户端、公司官网模板的 Next.js / Astro / Nuxt 实现，以及浏览器端 AI 视觉监控应用
 sidebar: true
 ---
 
@@ -38,6 +38,19 @@ const sites = [
     links: [
       { text: '在线预览', href: 'https://jarodchen.github.io/admin-react/' },
       { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/admin-react' }
+    ]
+  }
+]
+
+const products = [
+  {
+    icon: '👁️',
+    name: 'vision-sentry-vender',
+    desc: '跑在浏览器里的 AI 视觉监控前端。开摄像头、框选关注区域、设检测条件，画面按间隔送给视觉模型判定，超过阈值就报警、留证据、推通知。支持最多 4 路机位同时值守，告警帧存进 IndexedDB 可下载打包。',
+    tags: ['Vue 3', 'Vite', 'IndexedDB', 'PWA', 'MediaPipe'],
+    links: [
+      { text: '在线预览', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
+      { text: 'GitHub 仓库', href: 'https://github.com/jarodchen/vision-sentry-vender' }
     ]
   }
 ]
@@ -122,6 +135,29 @@ const websites = [
     <div v-if="site.links && site.links.length" class="card-links">
       <a
         v-for="link in site.links"
+        :key="link.text"
+        :href="link.href"
+        class="card-link"
+        target="_blank"
+        rel="noopener"
+      >{{ link.text }} →</a>
+    </div>
+  </div>
+</div>
+
+## 👁️ AI 视觉监控
+
+<div class="cards-grid">
+  <div v-for="p in products" :key="p.name" class="card">
+    <div class="card-icon">{{ p.icon }}</div>
+    <h3 class="card-title">{{ p.name }}</h3>
+    <p class="card-desc">{{ p.desc }}</p>
+    <div class="card-tags">
+      <span v-for="tag in p.tags" :key="tag" class="tag">{{ tag }}</span>
+    </div>
+    <div v-if="p.links && p.links.length" class="card-links">
+      <a
+        v-for="link in p.links"
         :key="link.text"
         :href="link.href"
         class="card-link"

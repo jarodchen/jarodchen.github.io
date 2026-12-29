@@ -1,6 +1,6 @@
 ---
 title: Works
-description: A collection of deployed works — an admin dashboard site and multi-framework clients for the RustFS OOS enterprise drive
+description: A collection of deployed works — an admin dashboard site, multi-framework clients for the RustFS OOS enterprise drive, and a browser-based AI visual monitoring app
 sidebar: true
 ---
 
@@ -18,6 +18,19 @@ const sites = [
     links: [
       { text: 'Live Preview', href: 'https://jarodchen.github.io/jarod-site/' },
       { text: 'GitHub Repo', href: 'https://github.com/jarodchen/jarod-site' }
+    ]
+  }
+]
+
+const products = [
+  {
+    icon: '👁️',
+    name: 'vision-sentry-vender',
+    desc: 'A browser-based AI visual monitoring frontend. Open the camera, draw a region of interest, set detection conditions — frames are sent to a vision model at intervals, alarming when thresholds are exceeded, with evidence capture and notifications. Up to 4 camera feeds at once; alarm frames stored in IndexedDB for download and export.',
+    tags: ['Vue 3', 'Vite', 'IndexedDB', 'PWA', 'MediaPipe'],
+    links: [
+      { text: 'Live Preview', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
+      { text: 'GitHub Repo', href: 'https://github.com/jarodchen/vision-sentry-vender' }
     ]
   }
 ]
@@ -69,6 +82,29 @@ const clients = [
     <div v-if="site.links && site.links.length" class="card-links">
       <a
         v-for="link in site.links"
+        :key="link.text"
+        :href="link.href"
+        class="card-link"
+        target="_blank"
+        rel="noopener"
+      >{{ link.text }} →</a>
+    </div>
+  </div>
+</div>
+
+## 👁️ AI Visual Monitoring
+
+<div class="cards-grid">
+  <div v-for="p in products" :key="p.name" class="card">
+    <div class="card-icon">{{ p.icon }}</div>
+    <h3 class="card-title">{{ p.name }}</h3>
+    <p class="card-desc">{{ p.desc }}</p>
+    <div class="card-tags">
+      <span v-for="tag in p.tags" :key="tag" class="tag">{{ tag }}</span>
+    </div>
+    <div v-if="p.links && p.links.length" class="card-links">
+      <a
+        v-for="link in p.links"
         :key="link.text"
         :href="link.href"
         class="card-link"

@@ -52,6 +52,26 @@ const products = [
       { text: '预览', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
       { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-vender' }
     ]
+  },
+  {
+    icon: '🅰️',
+    name: 'vision-sentry-ng-vender',
+    desc: 'vision-sentry 的 Angular 实现。同一套 AI 视觉监控逻辑，组件层基于 Angular 框架重写，保持摄像头接入、区域框选、阈值告警、IndexedDB 证据存储等功能对齐。',
+    tags: ['Angular', 'TypeScript', 'IndexedDB', 'PWA', 'MediaPipe'],
+    links: [
+      { text: '预览', href: 'https://jarodchen.github.io/vision-sentry-ng-vender/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-ng-vender' }
+    ]
+  },
+  {
+    icon: '⚛️',
+    name: 'vision-sentry-react-vender',
+    desc: 'vision-sentry 的 React 实现。同一套 AI 视觉监控逻辑，组件层基于 React 框架重写，保持摄像头接入、区域框选、阈值告警、IndexedDB 证据存储等功能对齐。',
+    tags: ['React', 'TypeScript', 'IndexedDB', 'PWA', 'MediaPipe'],
+    links: [
+      { text: '预览', href: 'https://jarodchen.github.io/vision-sentry-react-vender/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-react-vender' }
+    ]
   }
 ]
 

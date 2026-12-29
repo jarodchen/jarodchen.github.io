@@ -32,6 +32,26 @@ const products = [
       { text: 'Preview', href: 'https://jarodchen.github.io/vision-sentry-vender/' },
       { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-vender' }
     ]
+  },
+  {
+    icon: '🅰️',
+    name: 'vision-sentry-ng-vender',
+    desc: 'The Angular implementation of vision-sentry. Same AI visual monitoring logic rebuilt on Angular — camera access, region drawing, threshold alarms, and IndexedDB evidence storage stay aligned.',
+    tags: ['Angular', 'TypeScript', 'IndexedDB', 'PWA', 'MediaPipe'],
+    links: [
+      { text: 'Preview', href: 'https://jarodchen.github.io/vision-sentry-ng-vender/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-ng-vender' }
+    ]
+  },
+  {
+    icon: '⚛️',
+    name: 'vision-sentry-react-vender',
+    desc: 'The React implementation of vision-sentry. Same AI visual monitoring logic rebuilt on React — camera access, region drawing, threshold alarms, and IndexedDB evidence storage stay aligned.',
+    tags: ['React', 'TypeScript', 'IndexedDB', 'PWA', 'MediaPipe'],
+    links: [
+      { text: 'Preview', href: 'https://jarodchen.github.io/vision-sentry-react-vender/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/vision-sentry-react-vender' }
+    ]
   }
 ]
 

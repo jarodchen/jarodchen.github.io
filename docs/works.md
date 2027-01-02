@@ -151,6 +151,16 @@ const vizSites = [
       { text: '预览', href: 'https://jarodchen.github.io/geo-map-site/' },
       { text: 'GitHub', href: 'https://github.com/jarodchen/geo-map-site' }
     ]
+  },
+  {
+    icon: '🌍',
+    name: '3d-earth-site',
+    desc: '3D 地球仪可视化，基于 Three.js 渲染的可交互地球模型，支持旋转缩放与点位标注。',
+    tags: ['Three.js', 'WebGL', '3D 地球'],
+    links: [
+      { text: '预览', href: 'https://jarodchen.github.io/3d-earth-site/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/3d-earth-site' }
+    ]
   }
 ]
 </script>

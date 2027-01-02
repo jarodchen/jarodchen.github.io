@@ -98,6 +98,16 @@ const vizSites = [
       { text: 'Preview', href: 'https://jarodchen.github.io/geo-map-site/' },
       { text: 'GitHub', href: 'https://github.com/jarodchen/geo-map-site' }
     ]
+  },
+  {
+    icon: '🌍',
+    name: '3d-earth-site',
+    desc: '3D globe visualization. Interactive Earth model rendered with Three.js, supporting rotation, zoom, and point-of-interest markers.',
+    tags: ['Three.js', 'WebGL', '3D Earth'],
+    links: [
+      { text: 'Preview', href: 'https://jarodchen.github.io/3d-earth-site/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/3d-earth-site' }
+    ]
   }
 ]
 </script>

@@ -117,8 +117,11 @@ const allCats = computed<{ c: string; n: number }[]>(() => {
  * 深度：0 = 不限；1/2/3 = 从锚点向外展开 N「层」。
  * 二分图里笔记之间必然隔着一个概念节点（笔记→标签→笔记），所以
  * 1 层 = 2 跳 = 共享标签 / 分类的笔记；N 层 = 2N 跳。
+ *
+ * 初始默认 1 层：549 篇全渲染太慢，只从最高连接笔记向外展开一圈，
+ * 用户想看全图再手动切「不限」。
  */
-const depth = ref(0)
+const depth = ref(1)
 /** 焦点节点（单击画布里的笔记节点设定），为空则用属性筛选命中的节点当多锚点 */
 const focusId = ref<string | null>(null)
 
@@ -361,8 +364,8 @@ function truncateLabel(title: string): string {
   return chars.length <= LABEL_MAX ? title : chars.slice(0, LABEL_MAX - 1).join('') + '…'
 }
 
-/** 标签显示模式：全部 / 仅枢纽 / 隐藏 */
-const labelMode = ref<'all' | 'hub' | 'none'>('all')
+/** 标签显示模式：全部 / 仅枢纽 / 隐藏。默认枢纽——只给被关联 ≥3 次的节点显示文字，画面最干净 */
+const labelMode = ref<'all' | 'hub' | 'none'>('hub')
 
 const MAX_NODES_DEFAULT = 500
 const maxNodes = computed(() => MAX_NODES_DEFAULT)

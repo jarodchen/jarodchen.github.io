@@ -140,6 +140,19 @@ const websites = [
     ]
   }
 ]
+
+const vizSites = [
+  {
+    icon: '🗺️',
+    name: 'geo-map-site',
+    desc: '中国行政区域地图可视化。从国家级逐级下钻到省级，显示区域编码、层级与子级数量统计，配合省份分级分布展示。',
+    tags: ['Vue 3', 'ECharts', '地图可视化'],
+    links: [
+      { text: '预览', href: 'https://jarodchen.github.io/geo-map-site/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/geo-map-site' }
+    ]
+  }
+]
 </script>
 
 ## 🏢 中后台管理
@@ -228,6 +241,29 @@ const websites = [
     <div v-if="w.links && w.links.length" class="card-links">
       <a
         v-for="link in w.links"
+        :key="link.text"
+        :href="link.href"
+        class="card-link"
+        target="_blank"
+        rel="noopener"
+      >{{ link.text }} →</a>
+    </div>
+  </div>
+</div>
+
+## 🗺️ 地图可视化
+
+<div class="cards-grid">
+  <div v-for="v in vizSites" :key="v.name" class="card">
+    <div class="card-icon">{{ v.icon }}</div>
+    <h3 class="card-title">{{ v.name }}</h3>
+    <p class="card-desc">{{ v.desc }}</p>
+    <div class="card-tags">
+      <span v-for="tag in v.tags" :key="tag" class="tag">{{ tag }}</span>
+    </div>
+    <div v-if="v.links && v.links.length" class="card-links">
+      <a
+        v-for="link in v.links"
         :key="link.text"
         :href="link.href"
         class="card-link"

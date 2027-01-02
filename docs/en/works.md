@@ -87,6 +87,19 @@ const clients = [
     ]
   }
 ]
+
+const vizSites = [
+  {
+    icon: '🗺️',
+    name: 'geo-map-site',
+    desc: 'China administrative region map visualization. Drill down from national level to provinces, showing region codes, hierarchy, and child-count statistics with province-level distribution.',
+    tags: ['Vue 3', 'ECharts', 'Map Visualization'],
+    links: [
+      { text: 'Preview', href: 'https://jarodchen.github.io/geo-map-site/' },
+      { text: 'GitHub', href: 'https://github.com/jarodchen/geo-map-site' }
+    ]
+  }
+]
 </script>
 
 ## 🏢 Sites
@@ -150,6 +163,29 @@ The same **RustFS OOS enterprise object-storage drive** implemented separately w
     <div v-if="c.links && c.links.length" class="card-links">
       <a
         v-for="link in c.links"
+        :key="link.text"
+        :href="link.href"
+        class="card-link"
+        target="_blank"
+        rel="noopener"
+      >{{ link.text }} →</a>
+    </div>
+  </div>
+</div>
+
+## 🗺️ Map Visualization
+
+<div class="cards-grid">
+  <div v-for="v in vizSites" :key="v.name" class="card">
+    <div class="card-icon">{{ v.icon }}</div>
+    <h3 class="card-title">{{ v.name }}</h3>
+    <p class="card-desc">{{ v.desc }}</p>
+    <div class="card-tags">
+      <span v-for="tag in v.tags" :key="tag" class="tag">{{ tag }}</span>
+    </div>
+    <div v-if="v.links && v.links.length" class="card-links">
+      <a
+        v-for="link in v.links"
         :key="link.text"
         :href="link.href"
         class="card-link"
